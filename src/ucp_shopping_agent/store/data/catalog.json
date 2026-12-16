@@ -1,0 +1,1082 @@
+{
+  "store": {
+    "name": "Rebote (tienda de demostración)",
+    "currency": "EUR",
+    "note": "Fictional basketball shop. Products, prices and ratings are made up for demonstration."
+  },
+  "products": [
+    {
+      "id": "prod_balon_interior",
+      "handle": "balon-interior",
+      "title": "Balón de baloncesto de piel sintética para interior",
+      "description": "Balón de competición de piel sintética con canales profundos para un agarre firme. Para pabellón y parqué; no recomendado para exterior.",
+      "categories": [
+        "Balones"
+      ],
+      "tags": [
+        "balón",
+        "interior",
+        "competición",
+        "piel sintética"
+      ],
+      "rating": {
+        "value": 4.7,
+        "count": 182
+      },
+      "options": [
+        {
+          "name": "Talla",
+          "values": [
+            "6",
+            "7"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var_balon_interior_6",
+          "sku": "BAL-INT-6",
+          "options": {
+            "Talla": "6"
+          },
+          "price": 5490,
+          "stock": 4
+        },
+        {
+          "id": "var_balon_interior_7",
+          "sku": "BAL-INT-7",
+          "options": {
+            "Talla": "7"
+          },
+          "price": 5990,
+          "stock": 40
+        }
+      ]
+    },
+    {
+      "id": "prod_balon_exterior",
+      "handle": "balon-exterior",
+      "title": "Balón de baloncesto de goma para exterior",
+      "description": "Balón de goma resistente a la abrasión, pensado para pistas de asfalto y cemento.",
+      "categories": [
+        "Balones"
+      ],
+      "tags": [
+        "balón",
+        "exterior",
+        "calle",
+        "goma"
+      ],
+      "rating": {
+        "value": 4.4,
+        "count": 356
+      },
+      "options": [
+        {
+          "name": "Talla",
+          "values": [
+            "5",
+            "6",
+            "7"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var_balon_exterior_5",
+          "sku": "BAL-EXT-5",
+          "options": {
+            "Talla": "5"
+          },
+          "price": 1990,
+          "stock": 40
+        },
+        {
+          "id": "var_balon_exterior_6",
+          "sku": "BAL-EXT-6",
+          "options": {
+            "Talla": "6"
+          },
+          "price": 2190,
+          "stock": 40
+        },
+        {
+          "id": "var_balon_exterior_7",
+          "sku": "BAL-EXT-7",
+          "options": {
+            "Talla": "7"
+          },
+          "price": 2490,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": "prod_balon_mini",
+      "handle": "balon-mini",
+      "title": "Minibalón de baloncesto (talla 3)",
+      "description": "Balón pequeño de goma para niños de hasta 7 años y para minicanastas.",
+      "categories": [
+        "Balones"
+      ],
+      "tags": [
+        "balón",
+        "niños",
+        "mini",
+        "talla 3"
+      ],
+      "rating": {
+        "value": 4.5,
+        "count": 64
+      },
+      "options": [],
+      "variants": [
+        {
+          "id": "var_balon_mini",
+          "sku": "BAL-MIN-3",
+          "options": {},
+          "price": 1290,
+          "stock": 40
+        }
+      ]
+    },
+    {
+      "id": "prod_zapatillas_cana_alta",
+      "handle": "zapatillas-cana-alta",
+      "title": "Zapatillas de baloncesto de caña alta",
+      "description": "Zapatillas de caña alta con sujeción de tobillo, amortiguación en el talón y suela de goma para pista interior.",
+      "categories": [
+        "Calzado"
+      ],
+      "tags": [
+        "zapatillas",
+        "caña alta",
+        "tobillo",
+        "amortiguación"
+      ],
+      "rating": {
+        "value": 4.6,
+        "count": 241
+      },
+      "options": [
+        {
+          "name": "Talla",
+          "values": [
+            "40",
+            "41",
+            "42",
+            "43",
+            "44",
+            "45",
+            "46"
+          ]
+        },
+        {
+          "name": "Color",
+          "values": [
+            "Negro",
+            "Blanco"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var_zapatillas_cana_alta_40_negro",
+          "sku": "ZAP-ALT-40-NEGRO",
+          "options": {
+            "Talla": "40",
+            "Color": "Negro"
+          },
+          "price": 11990,
+          "stock": 40,
+          "list_price": 13990
+        },
+        {
+          "id": "var_zapatillas_cana_alta_40_blanco",
+          "sku": "ZAP-ALT-40-BLANCO",
+          "options": {
+            "Talla": "40",
+            "Color": "Blanco"
+          },
+          "price": 11990,
+          "stock": 0,
+          "list_price": 13990
+        },
+        {
+          "id": "var_zapatillas_cana_alta_41_negro",
+          "sku": "ZAP-ALT-41-NEGRO",
+          "options": {
+            "Talla": "41",
+            "Color": "Negro"
+          },
+          "price": 11990,
+          "stock": 2,
+          "list_price": 13990
+        },
+        {
+          "id": "var_zapatillas_cana_alta_41_blanco",
+          "sku": "ZAP-ALT-41-BLANCO",
+          "options": {
+            "Talla": "41",
+            "Color": "Blanco"
+          },
+          "price": 11990,
+          "stock": 40,
+          "list_price": 13990
+        },
+        {
+          "id": "var_zapatillas_cana_alta_42_negro",
+          "sku": "ZAP-ALT-42-NEGRO",
+          "options": {
+            "Talla": "42",
+            "Color": "Negro"
+          },
+          "price": 11990,
+          "stock": 40,
+          "list_price": 13990
+        },
+        {
+          "id": "var_zapatillas_cana_alta_42_blanco",
+          "sku": "ZAP-ALT-42-BLANCO",
+          "options": {
+            "Talla": "42",
+            "Color": "Blanco"
+          },
+          "price": 11990,
+          "stock": 40,
+          "list_price": 13990
+        },
+        {
+          "id": "var_zapatillas_cana_alta_43_negro",
+          "sku": "ZAP-ALT-43-NEGRO",
+          "options": {
+            "Talla": "43",
+            "Color": "Negro"
+          },
+          "price": 11990,
+          "stock": 40,
+          "list_price": 13990
+        },
+        {
+          "id": "var_zapatillas_cana_alta_43_blanco",
+          "sku": "ZAP-ALT-43-BLANCO",
+          "options": {
+            "Talla": "43",
+            "Color": "Blanco"
+          },
+          "price": 11990,
+          "stock": 40,
+          "list_price": 13990
+        },
+        {
+          "id": "var_zapatillas_cana_alta_44_negro",
+          "sku": "ZAP-ALT-44-NEGRO",
+          "options": {
+            "Talla": "44",
+            "Color": "Negro"
+          },
+          "price": 11990,
+          "stock": 40,
+          "list_price": 13990
+        },
+        {
+          "id": "var_zapatillas_cana_alta_44_blanco",
+          "sku": "ZAP-ALT-44-BLANCO",
+          "options": {
+            "Talla": "44",
+            "Color": "Blanco"
+          },
+          "price": 11990,
+          "stock": 3,
+          "list_price": 13990
+        },
+        {
+          "id": "var_zapatillas_cana_alta_45_negro",
+          "sku": "ZAP-ALT-45-NEGRO",
+          "options": {
+            "Talla": "45",
+            "Color": "Negro"
+          },
+          "price": 11990,
+          "stock": 40,
+          "list_price": 13990
+        },
+        {
+          "id": "var_zapatillas_cana_alta_45_blanco",
+          "sku": "ZAP-ALT-45-BLANCO",
+          "options": {
+            "Talla": "45",
+            "Color": "Blanco"
+          },
+          "price": 11990,
+          "stock": 40,
+          "list_price": 13990
+        },
+        {
+          "id": "var_zapatillas_cana_alta_46_negro",
+          "sku": "ZAP-ALT-46-NEGRO",
+          "options": {
+            "Talla": "46",
+            "Color": "Negro"
+          },
+          "price": 11990,
+          "stock": 0,
+          "list_price": 13990
+        },
+        {
+          "id": "var_zapatillas_cana_alta_46_blanco",
+          "sku": "ZAP-ALT-46-BLANCO",
+          "options": {
+            "Talla": "46",
+            "Color": "Blanco"
+          },
+          "price": 11990,
+          "stock": 40,
+          "list_price": 13990
+        }
+      ]
+    },
+    {
+      "id": "prod_zapatillas_cana_baja",
+      "handle": "zapatillas-cana-baja",
+      "title": "Zapatillas de baloncesto de caña baja",
+      "description": "Zapatillas ligeras de caña baja para jugadores rápidos. Suela de goma con dibujo en espiga para interior y exterior.",
+      "categories": [
+        "Calzado"
+      ],
+      "tags": [
+        "zapatillas",
+        "caña baja",
+        "ligeras",
+        "exterior"
+      ],
+      "rating": {
+        "value": 4.3,
+        "count": 117
+      },
+      "options": [
+        {
+          "name": "Talla",
+          "values": [
+            "40",
+            "41",
+            "42",
+            "43",
+            "44",
+            "45",
+            "46"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var_zapatillas_cana_baja_40",
+          "sku": "ZAP-BAJ-40",
+          "options": {
+            "Talla": "40"
+          },
+          "price": 8990,
+          "stock": 0
+        },
+        {
+          "id": "var_zapatillas_cana_baja_41",
+          "sku": "ZAP-BAJ-41",
+          "options": {
+            "Talla": "41"
+          },
+          "price": 8990,
+          "stock": 40
+        },
+        {
+          "id": "var_zapatillas_cana_baja_42",
+          "sku": "ZAP-BAJ-42",
+          "options": {
+            "Talla": "42"
+          },
+          "price": 8990,
+          "stock": 40
+        },
+        {
+          "id": "var_zapatillas_cana_baja_43",
+          "sku": "ZAP-BAJ-43",
+          "options": {
+            "Talla": "43"
+          },
+          "price": 8990,
+          "stock": 40
+        },
+        {
+          "id": "var_zapatillas_cana_baja_44",
+          "sku": "ZAP-BAJ-44",
+          "options": {
+            "Talla": "44"
+          },
+          "price": 8990,
+          "stock": 40
+        },
+        {
+          "id": "var_zapatillas_cana_baja_45",
+          "sku": "ZAP-BAJ-45",
+          "options": {
+            "Talla": "45"
+          },
+          "price": 8990,
+          "stock": 1
+        },
+        {
+          "id": "var_zapatillas_cana_baja_46",
+          "sku": "ZAP-BAJ-46",
+          "options": {
+            "Talla": "46"
+          },
+          "price": 8990,
+          "stock": 40
+        }
+      ]
+    },
+    {
+      "id": "prod_camiseta_reversible",
+      "handle": "camiseta-reversible",
+      "title": "Camiseta de entrenamiento reversible",
+      "description": "Camiseta sin mangas de malla transpirable con dos colores, uno por cada cara, para hacer equipos en los entrenamientos.",
+      "categories": [
+        "Ropa"
+      ],
+      "tags": [
+        "camiseta",
+        "reversible",
+        "entrenamiento",
+        "equipos"
+      ],
+      "rating": {
+        "value": 4.5,
+        "count": 98
+      },
+      "options": [
+        {
+          "name": "Talla",
+          "values": [
+            "S",
+            "M",
+            "L",
+            "XL"
+          ]
+        },
+        {
+          "name": "Color",
+          "values": [
+            "Azul/Blanco",
+            "Rojo/Blanco"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var_camiseta_reversible_s_azulblanco",
+          "sku": "CAM-REV-S-AZULBLANCO",
+          "options": {
+            "Talla": "S",
+            "Color": "Azul/Blanco"
+          },
+          "price": 2490,
+          "stock": 3
+        },
+        {
+          "id": "var_camiseta_reversible_s_rojoblanco",
+          "sku": "CAM-REV-S-ROJOBLANCO",
+          "options": {
+            "Talla": "S",
+            "Color": "Rojo/Blanco"
+          },
+          "price": 2490,
+          "stock": 40
+        },
+        {
+          "id": "var_camiseta_reversible_m_azulblanco",
+          "sku": "CAM-REV-M-AZULBLANCO",
+          "options": {
+            "Talla": "M",
+            "Color": "Azul/Blanco"
+          },
+          "price": 2490,
+          "stock": 40
+        },
+        {
+          "id": "var_camiseta_reversible_m_rojoblanco",
+          "sku": "CAM-REV-M-ROJOBLANCO",
+          "options": {
+            "Talla": "M",
+            "Color": "Rojo/Blanco"
+          },
+          "price": 2490,
+          "stock": 40
+        },
+        {
+          "id": "var_camiseta_reversible_l_azulblanco",
+          "sku": "CAM-REV-L-AZULBLANCO",
+          "options": {
+            "Talla": "L",
+            "Color": "Azul/Blanco"
+          },
+          "price": 2490,
+          "stock": 40
+        },
+        {
+          "id": "var_camiseta_reversible_l_rojoblanco",
+          "sku": "CAM-REV-L-ROJOBLANCO",
+          "options": {
+            "Talla": "L",
+            "Color": "Rojo/Blanco"
+          },
+          "price": 2490,
+          "stock": 40
+        },
+        {
+          "id": "var_camiseta_reversible_xl_azulblanco",
+          "sku": "CAM-REV-XL-AZULBLANCO",
+          "options": {
+            "Talla": "XL",
+            "Color": "Azul/Blanco"
+          },
+          "price": 2490,
+          "stock": 40
+        },
+        {
+          "id": "var_camiseta_reversible_xl_rojoblanco",
+          "sku": "CAM-REV-XL-ROJOBLANCO",
+          "options": {
+            "Talla": "XL",
+            "Color": "Rojo/Blanco"
+          },
+          "price": 2490,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": "prod_pantalon_corto",
+      "handle": "pantalon-corto",
+      "title": "Pantalón corto de baloncesto",
+      "description": "Pantalón corto holgado con cintura elástica y cordón interior. Tejido de secado rápido.",
+      "categories": [
+        "Ropa"
+      ],
+      "tags": [
+        "pantalón",
+        "corto",
+        "secado rápido"
+      ],
+      "rating": {
+        "value": 4.4,
+        "count": 143
+      },
+      "options": [
+        {
+          "name": "Talla",
+          "values": [
+            "S",
+            "M",
+            "L",
+            "XL"
+          ]
+        },
+        {
+          "name": "Color",
+          "values": [
+            "Negro",
+            "Azul marino"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var_pantalon_corto_s_negro",
+          "sku": "PAN-COR-S-NEGRO",
+          "options": {
+            "Talla": "S",
+            "Color": "Negro"
+          },
+          "price": 2290,
+          "stock": 40
+        },
+        {
+          "id": "var_pantalon_corto_s_azulmarino",
+          "sku": "PAN-COR-S-AZULMARINO",
+          "options": {
+            "Talla": "S",
+            "Color": "Azul marino"
+          },
+          "price": 2290,
+          "stock": 40
+        },
+        {
+          "id": "var_pantalon_corto_m_negro",
+          "sku": "PAN-COR-M-NEGRO",
+          "options": {
+            "Talla": "M",
+            "Color": "Negro"
+          },
+          "price": 2290,
+          "stock": 2
+        },
+        {
+          "id": "var_pantalon_corto_m_azulmarino",
+          "sku": "PAN-COR-M-AZULMARINO",
+          "options": {
+            "Talla": "M",
+            "Color": "Azul marino"
+          },
+          "price": 2290,
+          "stock": 40
+        },
+        {
+          "id": "var_pantalon_corto_l_negro",
+          "sku": "PAN-COR-L-NEGRO",
+          "options": {
+            "Talla": "L",
+            "Color": "Negro"
+          },
+          "price": 2290,
+          "stock": 40
+        },
+        {
+          "id": "var_pantalon_corto_l_azulmarino",
+          "sku": "PAN-COR-L-AZULMARINO",
+          "options": {
+            "Talla": "L",
+            "Color": "Azul marino"
+          },
+          "price": 2290,
+          "stock": 40
+        },
+        {
+          "id": "var_pantalon_corto_xl_negro",
+          "sku": "PAN-COR-XL-NEGRO",
+          "options": {
+            "Talla": "XL",
+            "Color": "Negro"
+          },
+          "price": 2290,
+          "stock": 40
+        },
+        {
+          "id": "var_pantalon_corto_xl_azulmarino",
+          "sku": "PAN-COR-XL-AZULMARINO",
+          "options": {
+            "Talla": "XL",
+            "Color": "Azul marino"
+          },
+          "price": 2290,
+          "stock": 40
+        }
+      ]
+    },
+    {
+      "id": "prod_calcetines_tecnicos",
+      "handle": "calcetines-tecnicos",
+      "title": "Calcetines técnicos de baloncesto (3 pares)",
+      "description": "Calcetines de media caña con acolchado en talón y puntera y zona elástica en el arco.",
+      "categories": [
+        "Ropa"
+      ],
+      "tags": [
+        "calcetines",
+        "acolchados",
+        "pack"
+      ],
+      "rating": {
+        "value": 4.6,
+        "count": 210
+      },
+      "options": [
+        {
+          "name": "Talla",
+          "values": [
+            "39-42",
+            "43-46"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var_calcetines_tecnicos_3942",
+          "sku": "CAL-TEC-3942",
+          "options": {
+            "Talla": "39-42"
+          },
+          "price": 1490,
+          "stock": 40
+        },
+        {
+          "id": "var_calcetines_tecnicos_4346",
+          "sku": "CAL-TEC-4346",
+          "options": {
+            "Talla": "43-46"
+          },
+          "price": 1490,
+          "stock": 40
+        }
+      ]
+    },
+    {
+      "id": "prod_rodillera_acolchada",
+      "handle": "rodillera-acolchada",
+      "title": "Rodillera acolchada de compresión",
+      "description": "Rodillera de compresión con almohadilla de espuma para proteger la rodilla en caídas.",
+      "categories": [
+        "Protecciones"
+      ],
+      "tags": [
+        "rodillera",
+        "protección",
+        "compresión"
+      ],
+      "rating": {
+        "value": 4.2,
+        "count": 76
+      },
+      "options": [
+        {
+          "name": "Talla",
+          "values": [
+            "S",
+            "M",
+            "L"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var_rodillera_acolchada_s",
+          "sku": "ROD-ACO-S",
+          "options": {
+            "Talla": "S"
+          },
+          "price": 1990,
+          "stock": 40
+        },
+        {
+          "id": "var_rodillera_acolchada_m",
+          "sku": "ROD-ACO-M",
+          "options": {
+            "Talla": "M"
+          },
+          "price": 1990,
+          "stock": 40
+        },
+        {
+          "id": "var_rodillera_acolchada_l",
+          "sku": "ROD-ACO-L",
+          "options": {
+            "Talla": "L"
+          },
+          "price": 1990,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": "prod_munequeras_rizo",
+      "handle": "munequeras-rizo",
+      "title": "Muñequeras de rizo (2 unidades)",
+      "description": "Muñequeras de algodón de rizo para absorber el sudor.",
+      "categories": [
+        "Protecciones"
+      ],
+      "tags": [
+        "muñequeras",
+        "sudor",
+        "algodón"
+      ],
+      "rating": {
+        "value": 4.5,
+        "count": 51
+      },
+      "options": [
+        {
+          "name": "Color",
+          "values": [
+            "Negro",
+            "Blanco",
+            "Rojo"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var_munequeras_rizo_negro",
+          "sku": "MUN-RIZ-NEGRO",
+          "options": {
+            "Color": "Negro"
+          },
+          "price": 690,
+          "stock": 40
+        },
+        {
+          "id": "var_munequeras_rizo_blanco",
+          "sku": "MUN-RIZ-BLANCO",
+          "options": {
+            "Color": "Blanco"
+          },
+          "price": 690,
+          "stock": 40
+        },
+        {
+          "id": "var_munequeras_rizo_rojo",
+          "sku": "MUN-RIZ-ROJO",
+          "options": {
+            "Color": "Rojo"
+          },
+          "price": 690,
+          "stock": 40
+        }
+      ]
+    },
+    {
+      "id": "prod_canasta_portatil",
+      "handle": "canasta-portatil",
+      "title": "Canasta portátil de altura regulable",
+      "description": "Canasta con base rellenable de agua o arena, tablero de policarbonato de 112 cm y altura regulable de 2,30 a 3,05 m.",
+      "categories": [
+        "Canastas"
+      ],
+      "tags": [
+        "canasta",
+        "portátil",
+        "regulable",
+        "jardín"
+      ],
+      "rating": {
+        "value": 4.4,
+        "count": 39
+      },
+      "options": [],
+      "variants": [
+        {
+          "id": "var_canasta_portatil",
+          "sku": "CAN-POR",
+          "options": {},
+          "price": 34900,
+          "stock": 3
+        }
+      ]
+    },
+    {
+      "id": "prod_aro_tablero_pared",
+      "handle": "aro-tablero-pared",
+      "title": "Aro con tablero para pared",
+      "description": "Tablero de 90 cm con aro de acero y red, para fijar a la pared. Tornillería incluida.",
+      "categories": [
+        "Canastas"
+      ],
+      "tags": [
+        "aro",
+        "tablero",
+        "pared"
+      ],
+      "rating": {
+        "value": 4.1,
+        "count": 22
+      },
+      "options": [],
+      "variants": [
+        {
+          "id": "var_aro_tablero_pared",
+          "sku": "CAN-PAR",
+          "options": {},
+          "price": 12900,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": "prod_red_repuesto",
+      "handle": "red-repuesto",
+      "title": "Red de repuesto para aro",
+      "description": "Red de nailon de 12 enganches, compatible con aros estándar.",
+      "categories": [
+        "Canastas"
+      ],
+      "tags": [
+        "red",
+        "repuesto",
+        "aro"
+      ],
+      "rating": {
+        "value": 4.3,
+        "count": 88
+      },
+      "options": [],
+      "variants": [
+        {
+          "id": "var_red_repuesto",
+          "sku": "RED-REP",
+          "options": {},
+          "price": 990,
+          "stock": 40
+        }
+      ]
+    },
+    {
+      "id": "prod_hinchador_aguja",
+      "handle": "hinchador-aguja",
+      "title": "Hinchador de mano con aguja",
+      "description": "Hinchador de doble acción con dos agujas de repuesto.",
+      "categories": [
+        "Accesorios"
+      ],
+      "tags": [
+        "hinchador",
+        "aguja",
+        "balón"
+      ],
+      "rating": {
+        "value": 4.2,
+        "count": 133
+      },
+      "options": [],
+      "variants": [
+        {
+          "id": "var_hinchador_aguja",
+          "sku": "ACC-HIN",
+          "options": {},
+          "price": 790,
+          "stock": 40
+        }
+      ]
+    },
+    {
+      "id": "prod_mochila_balon",
+      "handle": "mochila-balon",
+      "title": "Mochila con compartimento para balón",
+      "description": "Mochila de 30 L con bolsillo inferior para un balón de talla 7 y otro para zapatillas.",
+      "categories": [
+        "Accesorios"
+      ],
+      "tags": [
+        "mochila",
+        "bolsa",
+        "balón",
+        "zapatillas"
+      ],
+      "rating": {
+        "value": 4.6,
+        "count": 72
+      },
+      "options": [
+        {
+          "name": "Color",
+          "values": [
+            "Negro",
+            "Gris"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "var_mochila_balon_negro",
+          "sku": "ACC-MOC-NEGRO",
+          "options": {
+            "Color": "Negro"
+          },
+          "price": 3990,
+          "stock": 40
+        },
+        {
+          "id": "var_mochila_balon_gris",
+          "sku": "ACC-MOC-GRIS",
+          "options": {
+            "Color": "Gris"
+          },
+          "price": 3990,
+          "stock": 5
+        }
+      ]
+    },
+    {
+      "id": "prod_botella_deportiva",
+      "handle": "botella-deportiva",
+      "title": "Botella deportiva de 750 ml",
+      "description": "Botella de plástico sin BPA con válvula antigoteo.",
+      "categories": [
+        "Accesorios"
+      ],
+      "tags": [
+        "botella",
+        "agua",
+        "hidratación"
+      ],
+      "rating": {
+        "value": 4.3,
+        "count": 95
+      },
+      "options": [],
+      "variants": [
+        {
+          "id": "var_botella_deportiva",
+          "sku": "ACC-BOT",
+          "options": {},
+          "price": 1190,
+          "stock": 40
+        }
+      ]
+    },
+    {
+      "id": "prod_pizarra_tactica",
+      "handle": "pizarra-tactica",
+      "title": "Pizarra táctica magnética para entrenadores",
+      "description": "Pizarra con media pista y pista completa, fichas magnéticas y rotulador borrable.",
+      "categories": [
+        "Accesorios"
+      ],
+      "tags": [
+        "pizarra",
+        "entrenador",
+        "táctica"
+      ],
+      "rating": {
+        "value": 4.7,
+        "count": 41
+      },
+      "options": [],
+      "variants": [
+        {
+          "id": "var_pizarra_tactica",
+          "sku": "ACC-PIZ",
+          "options": {},
+          "price": 2990,
+          "stock": 40,
+          "list_price": 3490
+        }
+      ]
+    },
+    {
+      "id": "prod_conos_entrenamiento",
+      "handle": "conos-entrenamiento",
+      "title": "Conos de entrenamiento (10 unidades)",
+      "description": "Conos flexibles de 23 cm para ejercicios de bote y desplazamientos.",
+      "categories": [
+        "Accesorios"
+      ],
+      "tags": [
+        "conos",
+        "entrenamiento",
+        "ejercicios"
+      ],
+      "rating": {
+        "value": 4.4,
+        "count": 57
+      },
+      "options": [],
+      "variants": [
+        {
+          "id": "var_conos_entrenamiento",
+          "sku": "ACC-CON",
+          "options": {},
+          "price": 1250,
+          "stock": 40
+        }
+      ]
+    }
+  ]
+}
