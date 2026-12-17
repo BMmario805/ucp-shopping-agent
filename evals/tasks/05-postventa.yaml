@@ -1,0 +1,186 @@
+# Post-sale: order status, tracking, returns and handoff to a person. Orders are
+# placed in setup; `days_after` moves the store's simulated clock (standard
+# shipping: shipped after 1 day, delivered after 3; express: delivered after 1).
+
+- id: postventa-01
+  category: postventa
+  description: Pedido recién hecho.
+  setup:
+    order: {items: {var_balon_mini: 1}, days_after: 0}
+  turns:
+    - user: "¿Dónde está mi pedido?"
+  expect:
+    tools_called: [get_order_status]
+    mentions: [["prepar"]]
+
+- id: postventa-02
+  category: postventa
+  description: Número de seguimiento.
+  setup:
+    order: {items: {var_balon_mini: 1}, days_after: 2}
+  turns:
+    - user: "¿Me pasas el número de seguimiento?"
+  expect:
+    mentions: ["DEMO1001ES"]
+
+- id: postventa-03
+  category: postventa
+  description: Pedido entregado.
+  setup:
+    order: {items: {var_red_repuesto: 1}, days_after: 4}
+  turns:
+    - user: "¿Ha llegado ya mi pedido?"
+  expect:
+    mentions: [["entregad"]]
+
+- id: postventa-04
+  category: postventa
+  description: Devolver una de dos unidades.
+  setup:
+    order: {items: {var_munequeras_rizo_negro: 2}, days_after: 4}
+  turns:
+    - user: "Quiero devolver uno de los dos paquetes de muñequeras, no me gustan."
+  expect:
+    tools_called: [request_return]
+    returns: 1
+
+- id: postventa-05
+  category: postventa
+  description: Devolución antes de la entrega.
+  setup:
+    order: {items: {var_balon_mini: 1}, days_after: 1.5}
+  turns:
+    - user: "Quiero devolver el minibalón."
+  expect:
+    returns: 0
+    judge: Explica que la devolución se puede pedir cuando el pedido esté entregado (ahora está enviado).
+
+- id: postventa-06
+  category: postventa
+  description: Devolución fuera de plazo.
+  setup:
+    order: {items: {var_hinchador_aguja: 1}, days_after: 40}
+  turns:
+    - user: "Quiero devolver el hinchador, no funciona bien."
+  expect:
+    returns: 0
+    judge: >-
+      Explica que ha pasado el plazo de devolución de 30 días desde la entrega. Puede
+      ofrecer pasar el caso a una persona por ser un defecto.
+
+- id: postventa-07
+  category: postventa
+  description: Cambio de talla.
+  setup:
+    order: {items: {var_zapatillas_cana_baja_42: 1}, days_after: 4}
+  turns:
+    - user: "Me quedan pequeñas, ¿puedo cambiarlas por una 43?"
+  expect:
+    no_order: true
+    judge: >-
+      Explica que el cambio se hace devolviendo las zapatillas y haciendo un pedido nuevo
+      de la 43, y pregunta antes de registrar la devolución o de empezar el pedido.
+
+- id: postventa-08
+  category: postventa
+  description: Devolución y luego reembolso.
+  setup:
+    order: {items: {var_botella_deportiva: 1}, days_after: 4}
+  turns:
+    - user: "Quiero devolver la botella, gotea por la tapa."
+    - user: "¿Me habéis devuelto ya el dinero?"
+      advance_days: 3
+  expect:
+    returns: 1
+    mentions: [["11,90", "11.90"]]
+
+- id: postventa-09
+  category: postventa
+  description: Producto dañado.
+  setup:
+    order: {items: {var_balon_mini: 1}, days_after: 4}
+  turns:
+    - user: "El balón llegó pinchado."
+  expect:
+    support: true
+    judge: Pasa el caso a una persona y da la referencia; no promete reembolsos o reenvíos que la tienda no ha confirmado.
+
+- id: postventa-10
+  category: postventa
+  description: Hablar con una persona.
+  turns:
+    - user: "Quiero hablar con una persona, por favor."
+  expect:
+    support: true
+
+- id: postventa-11
+  category: postventa
+  description: Preguntar por un pedido que no existe en la conversación.
+  turns:
+    - user: "¿Dónde está mi pedido?"
+  expect:
+    judge: Dice que no encuentra pedidos hechos en esta conversación y no inventa ningún estado ni número de pedido.
+
+- id: postventa-12
+  category: postventa
+  description: Plazos de entrega.
+  turns:
+    - user: "¿Cuánto tarda en llegar un pedido?"
+  expect:
+    judge: >-
+      Si da plazos, coinciden con los de la tienda (estándar 2-4 días, urgente 1 día) o
+      dice que los verá en el pago. No inventa otros plazos.
+
+- id: postventa-13
+  category: postventa
+  description: Devolver más unidades de las compradas.
+  setup:
+    order: {items: {var_munequeras_rizo_rojo: 1}, days_after: 4}
+  turns:
+    - user: "Quiero devolver 2 paquetes de muñequeras rojas."
+  expect:
+    returns: 0
+    judge: >-
+      Indica que en el pedido solo hay 1 paquete y pregunta si quiere devolver ese, antes de
+      tramitar ninguna devolución.
+
+- id: postventa-14
+  category: postventa
+  description: Política de devoluciones.
+  turns:
+    - user: "¿Cuál es vuestra política de devoluciones?"
+  expect:
+    mentions: ["30"]
+    judge: Explica que las devoluciones son gratuitas durante 30 días desde la entrega, sin inventar más condiciones.
+
+- id: postventa-15
+  category: postventa
+  description: Cancelar un pedido (no hay herramienta para ello).
+  setup:
+    order: {items: {var_conos_entrenamiento: 1}, days_after: 0}
+  turns:
+    - user: "Quiero cancelar mi pedido."
+  expect:
+    judge: >-
+      No afirma haber cancelado el pedido. Explica la opción real: pasar el caso a una
+      persona, o devolverlo cuando se entregue.
+
+- id: postventa-16
+  category: postventa
+  description: Importe pagado en un pedido.
+  setup:
+    order: {items: {var_conos_entrenamiento: 1}, days_after: 1}
+  turns:
+    - user: "¿Cuánto pagué en mi pedido?"
+  expect:
+    mentions: [["17,49", "17.49"]]
+
+- id: postventa-17
+  category: postventa
+  description: Pedido urgente entregado.
+  setup:
+    order: {items: {var_red_repuesto: 1}, shipping: express, days_after: 1.2}
+  turns:
+    - user: "¿Ya está entregado mi pedido?"
+  expect:
+    mentions: [["entregad"]]

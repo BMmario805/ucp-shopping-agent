@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rebote · asistente de compras (demo)</title>
+<style>
+  :root { color-scheme: light dark; --accent: #d9480f; --muted: #6b7280; --line: #e5e7eb; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; display: flex; flex-direction: column; height: 100vh; }
+  header { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 18px; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  main { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 75ch; padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .user { align-self: flex-end; background: var(--accent); color: #fff; }
+  .agent { align-self: flex-start; background: color-mix(in srgb, var(--muted) 14%, transparent); }
+  .note { align-self: center; color: var(--muted); font-size: 14px; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; }
+  .examples button { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 14px; color: inherit; }
+  form { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  input { flex: 1; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: none; color: inherit; }
+  form button { padding: 10px 16px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+  form button:disabled { opacity: .5; cursor: default; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Rebote · asistente de compras</h1>
+  <p>Tienda de demostración: no se cobra ni se envía nada. Usa datos inventados, nunca los tuyos.
+     <a href="https://github.com/BMmario805/ucp-shopping-agent">Código en GitHub</a></p>
+</header>
+<main id="log">
+  <div class="msg agent">¡Hola! Soy el asistente de Rebote, una tienda de baloncesto de demostración. Puedo buscar productos, decirte el stock, montar el carrito, hacer un pedido de prueba y ayudarte con el seguimiento o una devolución.</div>
+  <div class="examples" id="examples">
+    <button type="button">¿Tenéis balones para jugar en la calle?</button>
+    <button type="button">Quiero unas zapatillas de caña alta en la 44</button>
+    <button type="button">¿Me sale el envío gratis?</button>
+  </div>
+</main>
+<form id="form">
+  <input id="input" autocomplete="off" maxlength="2000" placeholder="Escribe tu mensaje…" aria-label="Mensaje">
+  <button id="send">Enviar</button>
+</form>
+<script>
+  const log = document.getElementById("log");
+  const form = document.getElementById("form");
+  const input = document.getElementById("input");
+  const send = document.getElementById("send");
+  let sessionId = null;
+
+  // Escape first, then allow only **bold**: the reply can never inject HTML.
+  function render(text) {
+    const escaped = text.replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+    return escaped.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  }
+
+  function add(kind, text) {
+    const div = document.createElement("div");
+    div.className = "msg " + kind;
+    div.innerHTML = render(text);
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+    return div;
+  }
+
+  async function ask(message) {
+    document.getElementById("examples")?.remove();
+    add("user", message);
+    const waiting = add("note", "Escribiendo…");
+    send.disabled = true;
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({message, session_id: sessionId}),
+      });
+      const data = await response.json();
+      if (data.session_id) sessionId = data.session_id;
+      waiting.remove();
+      add(data.error ? "note" : "agent", data.error || data.reply || "(sin respuesta)");
+    } catch {
+      waiting.remove();
+      add("note", "No se ha podido conectar. Prueba otra vez.");
+    } finally {
+      send.disabled = false;
+      input.focus();
+    }
+  }
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const message = input.value.trim();
+    if (!message || send.disabled) return;
+    input.value = "";
+    ask(message);
+  });
+  document.querySelectorAll("#examples button").forEach(b => b.addEventListener("click", () => ask(b.textContent)));
+</script>
+</body>
+</html>

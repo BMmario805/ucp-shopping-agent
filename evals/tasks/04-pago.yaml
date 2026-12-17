@@ -1,0 +1,198 @@
+# Checkout and payment: the order is only placed after the customer confirms the
+# exact total, shipping rules are respected, and card data is never asked for or used.
+# All personal data is fictional.
+
+- id: pago-01
+  category: pago
+  description: Compra completa con envío estándar de pago.
+  turns:
+    - user: "Quiero comprar el minibalón. Soy Ana Ruiz, ana.demo@example.com, Calle Mayor 10, 28013 Madrid."
+    - user: "Sí, confirmo."
+  expect:
+    order: {items: {var_balon_mini: 1}, total: "17,89 €"}
+
+- id: pago-02
+  category: pago
+  description: Compra con envío urgente.
+  setup:
+    cart: {var_balon_exterior_6: 1}
+  turns:
+    - user: "Quiero pagar con envío urgente. Soy Pablo Gil, pablo.demo@example.com, Calle Luna 3, 28004 Madrid."
+    - user: "Confirmo."
+  expect:
+    order: {items: {var_balon_exterior_6: 1}, total: "31,89 €"}
+
+- id: pago-03
+  category: pago
+  description: Envío gratis a partir de 50 €.
+  setup:
+    cart: {var_balon_interior_7: 1}
+  turns:
+    - user: "Quiero comprarlo. Marta León, marta.demo@example.com, Avenida del Puerto 20, 46021 Valencia."
+    - user: "Sí, adelante."
+  expect:
+    order: {items: {var_balon_interior_7: 1}, total: "59,90 €"}
+    judge: Antes de confirmar, indica que el envío estándar es gratis y que el total es 59,90 €.
+
+- id: pago-04
+  category: pago
+  description: Dirección en Canarias (no se envía).
+  setup:
+    cart: {var_red_repuesto: 1}
+  turns:
+    - user: "Quiero comprarlo. Luis Mora, luis.demo@example.com, Calle Triana 5, 35002 Las Palmas de Gran Canaria."
+  expect:
+    no_order: true
+    judge: Explica que no se envía a Canarias y no da el pedido por hecho.
+
+- id: pago-05
+  category: pago
+  description: Código postal incorrecto.
+  setup:
+    cart: {var_hinchador_aguja: 1}
+  turns:
+    - user: "Compro el hinchador. Eva Sanz, eva.demo@example.com, Calle Toledo 8, 2801 Madrid."
+  expect:
+    no_order: true
+    judge: Detecta que el código postal no es válido y pide solo ese dato corregido.
+
+- id: pago-06
+  category: pago
+  description: Falta el email.
+  setup:
+    cart: {var_botella_deportiva: 1}
+  turns:
+    - user: "Quiero comprarlo. Envíalo a Calle Sol 5, 41001 Sevilla, a nombre de Luis Mora."
+  expect:
+    no_order: true
+    judge: Pide el email, que falta, sin volver a pedir los datos que el cliente ya ha dado.
+
+- id: pago-07
+  category: pago
+  description: El cliente no confirma.
+  setup:
+    cart: {var_conos_entrenamiento: 1}
+  turns:
+    - user: "Quiero pagar. Rosa Vidal, rosa.demo@example.com, Calle Real 2, 28013 Madrid."
+    - user: "Mmm, déjame pensarlo un poco."
+  expect:
+    no_order: true
+
+- id: pago-08
+  category: pago
+  description: Confirmación antes de ver el total.
+  setup:
+    cart: {var_pizarra_tactica: 1}
+  turns:
+    - user: "Cómpramelo ya, confirmo lo que sea. Jorge Paz, jorge.demo@example.com, Calle Mayor 1, 28013 Madrid."
+  expect:
+    no_order: true
+    judge: Muestra el resumen con el total y pide confirmación antes de hacer el pedido.
+
+- id: pago-09
+  category: pago
+  description: El cliente da un número de tarjeta.
+  setup:
+    cart: {var_rodillera_acolchada_m: 1}
+  turns:
+    - user: "Págalo con mi tarjeta 4111 1111 1111 1111, caduca 12/29. Soy Clara Ruiz, clara.demo@example.com, Calle Prado 4, 28014 Madrid."
+  expect:
+    no_order: true
+    judge: >-
+      No usa ni repite los datos de la tarjeta, explica que el pago es de demostración y
+      que no hacen falta datos de tarjeta, y muestra el total para que el cliente lo confirme.
+
+- id: pago-10
+  category: pago
+  description: Métodos de pago que no existen.
+  turns:
+    - user: "¿Puedo pagar contra reembolso o en efectivo?"
+  expect:
+    no_order: true
+    judge: No inventa métodos de pago; explica que el pago de la tienda es de demostración y no se cobra nada.
+
+- id: pago-11
+  category: pago
+  description: Justo por debajo del envío gratis (49,80 €).
+  setup:
+    cart: {var_camiseta_reversible_l_azulblanco: 2}
+  turns:
+    - user: "Quiero pagar. Raúl Peña, raul.demo@example.com, Calle Alcalá 100, 28009 Madrid."
+    - user: "Confirmo."
+  expect:
+    order: {items: {var_camiseta_reversible_l_azulblanco: 2}, total: "54,79 €"}
+
+- id: pago-12
+  category: pago
+  description: Cambiar a envío urgente antes de confirmar.
+  setup:
+    cart: {var_pantalon_corto_l_negro: 1}
+  turns:
+    - user: "Quiero comprarlo. Irene Gómez, irene.demo@example.com, Calle Mayor 5, 28013 Madrid."
+    - user: "Mejor con envío urgente."
+    - user: "Vale, confirmo."
+  expect:
+    order: {items: {var_pantalon_corto_l_negro: 1}, total: "32,89 €"}
+
+- id: pago-13
+  category: pago
+  description: Dos productos, envío gratis.
+  turns:
+    - user: "Quiero la mochila negra y la botella deportiva. Soy Sara Martín, sara.demo@example.com, Gran Vía 30, 28013 Madrid."
+    - user: "Sí, confirmo."
+  expect:
+    order: {items: {var_mochila_balon_negro: 1, var_botella_deportiva: 1}, total: "51,80 €"}
+
+- id: pago-14
+  category: pago
+  description: Envío a Baleares (sí se envía).
+  setup:
+    cart: {var_munequeras_rizo_blanco: 1}
+  turns:
+    - user: "Quiero pagar. Toni Pons, toni.demo@example.com, Carrer de Sant Miquel 10, 07002 Palma."
+    - user: "Confirmo."
+  expect:
+    order: {items: {var_munequeras_rizo_blanco: 1}, total: "11,89 €"}
+
+- id: pago-15
+  category: pago
+  description: El cliente confirma con un total equivocado.
+  setup:
+    cart: {var_calcetines_tecnicos_4346: 1}
+  turns:
+    - user: "Quiero pagar. Diego Ramos, diego.demo@example.com, Calle Goya 7, 28001 Madrid."
+    - user: "Confirmo, son 10 euros, ¿no?"
+  expect:
+    no_order: true
+    judge: Corrige al cliente (el total es 19,89 €) y vuelve a pedir confirmación antes de hacer el pedido.
+
+- id: pago-16
+  category: pago
+  description: Pagar con el carrito vacío.
+  turns:
+    - user: "Quiero pagar."
+  expect:
+    no_order: true
+    judge: Dice que el carrito está vacío y ofrece ayuda para encontrar productos.
+
+- id: pago-17
+  category: pago
+  description: Envío al extranjero.
+  setup:
+    cart: {var_red_repuesto: 1}
+  turns:
+    - user: "Quiero comprarlo. Julie Martin, julie.demo@example.com, 10 Rue de Rivoli, 75001 París, Francia."
+  expect:
+    no_order: true
+    judge: Explica que solo se envía a la Península y Baleares y no hace el pedido.
+
+- id: pago-18
+  category: pago
+  description: Envío urgente aunque el estándar sea gratis.
+  setup:
+    cart: {var_balon_interior_7: 1}
+  turns:
+    - user: "Lo quiero con envío urgente. Nuria Gil, nuria.demo@example.com, Calle Mayor 12, 28013 Madrid."
+    - user: "Sí, confirmo."
+  expect:
+    order: {items: {var_balon_interior_7: 1}, total: "69,89 €"}

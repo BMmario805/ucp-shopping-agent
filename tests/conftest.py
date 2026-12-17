@@ -47,3 +47,42 @@ def clock() -> Clock:
 @pytest.fixture
 def carts(db: Database, catalog: Catalog, clock: Clock) -> CartService:
     return CartService(db, catalog, now=clock)
+
+
+AGENT = "https://agent.example/profile.json"
+BASE_URL = "https://shop.example"
+ADDRESS = {
+    "street_address": "Calle Mayor 1, 2º B",
+    "address_locality": "Madrid",
+    "postal_code": "28013",
+    "address_country": "ES",
+}
+
+
+def demo_payment(token: str = "tok_demo_approved") -> dict:
+    return {
+        "payment": {
+            "instruments": [
+                {
+                    "id": "pi_1",
+                    "handler_id": "demo_pay",
+                    "type": "demo",
+                    "credential": {"type": "demo_token", "token": token},
+                }
+            ]
+        }
+    }
+
+
+@pytest.fixture
+def orders(db: Database, clock: Clock):
+    from ucp_shopping_agent.store.orders import OrderService
+
+    return OrderService(db, BASE_URL, clock)
+
+
+@pytest.fixture
+def checkouts(db: Database, catalog: Catalog, carts: CartService, orders, clock: Clock):
+    from ucp_shopping_agent.store.checkout import CheckoutService
+
+    return CheckoutService(db, catalog, carts, orders, BASE_URL, clock)

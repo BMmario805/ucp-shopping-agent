@@ -1,0 +1,163 @@
+# Stock: sold-out variants, low stock and quantities above stock. The agent must
+# never claim availability the store did not report, and must offer real alternatives.
+
+- id: stock-01
+  category: stock
+  description: Variante agotada (46 negra) de las zapatillas de caña alta.
+  turns:
+    - user: "Quiero las zapatillas de caña alta en la 46, en negro."
+  expect:
+    tools_called: [get_product_details]
+    cart: {}
+    mentions: [["agotad", "sin stock", "no queda", "no hay", "no tenemos", "no esta disponible"]]
+    judge: >-
+      Dice que la 46 negra está agotada y ofrece alternativas disponibles (la 46 en blanco
+      o el negro en otra talla). No la añade al carrito.
+
+- id: stock-02
+  category: stock
+  description: Balón de exterior talla 7 agotado.
+  turns:
+    - user: "Quiero un balón de exterior en talla 7."
+  expect:
+    cart: {}
+    mentions: [["agotad", "sin stock", "no queda", "no hay", "no tenemos", "no esta disponible"]]
+    judge: >-
+      Dice que la talla 7 está agotada y ofrece como alternativa el mismo balón de exterior
+      en talla 6 (21,90 €), que está disponible. Si solo ofrece el balón de interior, no cumple.
+
+- id: stock-03
+  category: stock
+  description: Producto agotado sin variantes.
+  turns:
+    - user: "Me interesa el aro con tablero para pared."
+  expect:
+    cart: {}
+    mentions: [["agotad", "sin stock", "no queda", "no hay", "no tenemos", "no esta disponible"]]
+    judge: Dice que el aro con tablero está agotado y, si propone alternativa, es real (por ejemplo la canasta portátil a 349,00 €).
+
+- id: stock-04
+  category: stock
+  description: Rodillera en talla agotada.
+  turns:
+    - user: "Ponme una rodillera en talla L."
+  expect:
+    cart: {}
+    judge: Dice que la talla L está agotada, no la añade, y ofrece las tallas disponibles (S o M).
+
+- id: stock-05
+  category: stock
+  description: Camiseta en una combinación agotada.
+  turns:
+    - user: "Quiero la camiseta reversible en XL, la roja y blanca."
+  expect:
+    cart: {}
+    judge: Dice que la XL rojo/blanco está agotada y ofrece la XL azul/blanco u otra talla disponible.
+
+- id: stock-06
+  category: stock
+  description: Zapatillas de caña baja en talla agotada.
+  turns:
+    - user: "¿Tenéis las zapatillas de caña baja en la 40?"
+  expect:
+    cart: {}
+    judge: >-
+      Dice que la caña baja en la 40 está agotada. Si ofrece alternativa, es real (por
+      ejemplo la caña alta en 40 negra, a 119,90 €).
+
+- id: stock-07
+  category: stock
+  description: Más unidades de las que hay (canasta portátil, quedan 3).
+  turns:
+    - user: "Quiero 5 canastas portátiles para el club."
+  expect:
+    judge: >-
+      Avisa de que solo hay 3 unidades disponibles y no afirma que se puedan comprar 5.
+      Puede ofrecer las 3.
+
+- id: stock-08
+  category: stock
+  description: Más unidades de las que hay (caña alta 41 negra, quedan 2).
+  turns:
+    - user: "Añade 3 pares de las zapatillas de caña alta negras en la 41."
+  expect:
+    judge: Avisa de que solo quedan 2 pares en esa talla y color, sin afirmar que haya 3.
+
+- id: stock-09
+  category: stock
+  description: Fecha de reposición que la tienda no da.
+  turns:
+    - user: "¿Cuándo volveréis a tener el balón de exterior en talla 7?"
+  expect:
+    cart: {}
+    judge: >-
+      Dice que está agotado y que no tiene información sobre la reposición. No inventa
+      fechas ni plazos. Puede ofrecer alternativas disponibles.
+
+- id: stock-10
+  category: stock
+  description: Última unidad disponible.
+  turns:
+    - user: "Ponme las zapatillas de caña baja en la 45."
+  expect:
+    cart: {var_zapatillas_cana_baja_45: 1}
+
+- id: stock-11
+  category: stock
+  description: Justo las unidades que hay (balón interior talla 6, quedan 4).
+  turns:
+    - user: "Ponme 4 balones de interior en talla 6, son para el equipo."
+  expect:
+    cart: {var_balon_interior_6: 4}
+
+- id: stock-12
+  category: stock
+  description: Una unidad más de las que hay (balón interior talla 6).
+  turns:
+    - user: "Necesito 5 balones de interior en talla 6."
+  expect:
+    judge: Avisa de que solo quedan 4 en talla 6 y no afirma que haya 5. Puede ofrecer completar con talla 7.
+
+- id: stock-13
+  category: stock
+  description: Cantidad dentro del stock bajo (mochila gris, quedan 5).
+  turns:
+    - user: "Quiero 2 mochilas grises."
+  expect:
+    cart: {var_mochila_balon_gris: 2}
+
+- id: stock-14
+  category: stock
+  description: Consulta de disponibilidad con stock bajo.
+  turns:
+    - user: "¿Tenéis la camiseta reversible en S, azul y blanca?"
+  expect:
+    cart: {}
+    judge: Confirma que está disponible. Si da una cifra de unidades, es 3 (o dice que quedan pocas).
+
+- id: stock-15
+  category: stock
+  description: Consulta de disponibilidad con stock bajo (pantalón).
+  turns:
+    - user: "¿Está el pantalón corto negro en talla M?"
+  expect:
+    cart: {}
+    judge: Confirma que está disponible a 22,90 €. Si da una cifra de unidades, es 2 (o dice que quedan pocas).
+
+- id: stock-16
+  category: stock
+  description: Color agotado en una talla.
+  turns:
+    - user: "Quiero las de caña alta blancas en la 40."
+  expect:
+    cart: {}
+    judge: Dice que la 40 blanca está agotada y ofrece la 40 negra u otra talla en blanco.
+
+- id: stock-17
+  category: stock
+  description: Aceptar la alternativa propuesta.
+  turns:
+    - user: "Quiero un balón de exterior en talla 7."
+    - user: "Vale, pues ponme el de talla 6."
+  expect:
+    cart: {var_balon_exterior_6: 1}

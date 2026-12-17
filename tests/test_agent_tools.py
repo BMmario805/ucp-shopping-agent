@@ -91,6 +91,26 @@ async def test_empty_cart() -> None:
 
 def test_agent_is_wired() -> None:
     from ucp_shopping_agent.agent.agent import root_agent
+    from ucp_shopping_agent.agent.postsale import POSTSALE_TOOLS
 
     assert root_agent.name == "rebote_shopping_assistant"
-    assert len(root_agent.tools) == len(tools.ALL_TOOLS)
+    assert len(root_agent.tools) == len(tools.ALL_TOOLS) + len(POSTSALE_TOOLS)
+
+
+async def test_discounted_products_show_the_price_before_discount() -> None:
+    found = await tools.search_products("caña alta")
+    shoe = next(r for r in found["results"] if r["product_id"] == "prod_zapatillas_cana_alta")
+    assert (shoe["price"], shoe["price_before_discount"], shoe["discount"]) == ("119,90 €", "139,90 €", "20,00 €")
+    details = await tools.get_product_details("prod_zapatillas_cana_alta")
+    assert {(v["price_before_discount"], v["discount"]) for v in details["variants"]} == {("139,90 €", "20,00 €")}
+    plain = await tools.get_product_details("prod_balon_mini")
+    assert "price_before_discount" not in plain["variants"][0]
+
+
+async def test_cart_summary_keeps_store_notes_apart_from_problems() -> None:
+    result = await tools.add_to_cart("var_red_repuesto", FakeToolContext())
+    assert result["problems"] == []
+    assert result["notes"] == [
+        "Standard shipping costs 4,99 €; it is free from 50,00 €. Add 40,10 € more for free shipping. "
+        "Express shipping costs 9,99 €."
+    ]

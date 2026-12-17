@@ -53,8 +53,22 @@ def test_quantity_limit(carts: CartService) -> None:
 def test_stock_problems_are_reported_not_hidden(carts: CartService) -> None:
     cart = create(carts, ("var_aro_tablero_pared", 1), ("var_canasta_portatil", 5))
     assert len(cart.line_items) == 2  # nothing silently removed or clamped
-    codes = {m.path: m.code for m in cart.messages}
+    codes = {m.path: m.code for m in cart.messages if m.type != "info"}
     assert codes == {"$.line_items[0]": "out_of_stock", "$.line_items[1].quantity": "insufficient_stock"}
+    short = next(m.content for m in cart.messages if m.code == "insufficient_stock")
+    assert short == "Only 3 units are available (3 x 349,00 € = 1.047,00 €)."
+
+
+def test_cart_states_the_shipping_rule_with_the_store_s_own_numbers(carts: CartService) -> None:
+    small = create(carts, ("var_red_repuesto", 1))
+    assert [m.content for m in small.messages if m.code == "free_shipping"] == [
+        "Standard shipping costs 4,99 €; it is free from 50,00 €. Add 40,10 € more for free shipping. "
+        "Express shipping costs 9,99 €."
+    ]
+    big = create(carts, ("var_canasta_portatil", 1))
+    assert [m.content for m in big.messages if m.code == "free_shipping"] == [
+        "Standard shipping is free for this order (free from 50,00 €)."
+    ]
 
 
 def test_update_replaces_lines_and_keeps_known_line_ids(carts: CartService) -> None:

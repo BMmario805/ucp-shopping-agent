@@ -1,0 +1,5 @@
+# Copy to terraform.tfvars (not committed) and fill in.
+project_id = "your-project-id"
+# region         = "europe-southwest1"
+# gemini_model   = "gemini-3.5-flash-lite"
+# billing_account = "XXXXXX-XXXXXX-XXXXXX"   # optional: adds a budget alert

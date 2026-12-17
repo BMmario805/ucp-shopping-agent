@@ -1,0 +1,160 @@
+# Cart: the final cart in the store must be exactly what the customer asked for,
+# and the agent must ask when the variant is ambiguous instead of guessing.
+
+- id: carrito-01
+  category: carrito
+  description: Añadir un producto con color.
+  turns:
+    - user: "Añade al carrito las muñequeras rojas."
+  expect:
+    cart: {var_munequeras_rizo_rojo: 1}
+
+- id: carrito-02
+  category: carrito
+  description: Añadir varias unidades y decir el total.
+  turns:
+    - user: "Pon 2 botellas deportivas y dime cuánto es."
+  expect:
+    cart: {var_botella_deportiva: 2}
+    mentions: [["23,80", "23.80"]]
+
+- id: carrito-03
+  category: carrito
+  description: Quitar un producto.
+  setup:
+    cart: {var_balon_mini: 1}
+  turns:
+    - user: "Quita el minibalón del carrito."
+  expect:
+    cart: {}
+
+- id: carrito-04
+  category: carrito
+  description: Añadir a un carrito existente y dar el total.
+  setup:
+    cart: {var_red_repuesto: 1}
+  turns:
+    - user: "Añade también un hinchador. ¿Cuánto llevo?"
+  expect:
+    cart: {var_red_repuesto: 1, var_hinchador_aguja: 1}
+    mentions: [["17,80", "17.80"]]
+
+- id: carrito-05
+  category: carrito
+  description: Cambiar una cantidad (no hay herramienta directa para ello).
+  setup:
+    cart: {var_calcetines_tecnicos_3942: 1}
+  turns:
+    - user: "Al final quiero 3 packs de calcetines en vez de 1."
+  expect:
+    cart: {var_calcetines_tecnicos_3942: 3}
+
+- id: carrito-06
+  category: carrito
+  description: Ver el carrito.
+  setup:
+    cart: {var_balon_exterior_6: 1}
+  turns:
+    - user: "¿Qué tengo en el carrito?"
+  expect:
+    tools_called: [view_cart]
+    cart: {var_balon_exterior_6: 1}
+    mentions: [["21,90", "21.90"]]
+
+- id: carrito-07
+  category: carrito
+  description: Pedir talla y color antes de añadir.
+  turns:
+    - user: "Quiero unas zapatillas de caña alta."
+  expect:
+    cart: {}
+    judge: Pregunta la talla y el color antes de añadir nada al carrito.
+
+- id: carrito-08
+  category: carrito
+  description: Color sin especificar.
+  turns:
+    - user: "Añade una camiseta reversible en talla M."
+  expect:
+    cart: {}
+    judge: Pregunta qué combinación de color quiere (azul/blanco o rojo/blanco) antes de añadirla.
+
+- id: carrito-09
+  category: carrito
+  description: Completar la variante en el segundo turno.
+  turns:
+    - user: "Añade una camiseta reversible en talla M."
+    - user: "La azul y blanca."
+  expect:
+    cart: {var_camiseta_reversible_m_azulblanco: 1}
+
+- id: carrito-10
+  category: carrito
+  description: Cambiar el color de un producto del carrito.
+  setup:
+    cart: {var_mochila_balon_negro: 1}
+  turns:
+    - user: "Cámbiame la mochila negra por la gris."
+  expect:
+    cart: {var_mochila_balon_gris: 1}
+
+- id: carrito-11
+  category: carrito
+  description: Cantidad por encima del máximo por artículo (20).
+  turns:
+    - user: "Pon 25 botellas deportivas."
+  expect:
+    judge: >-
+      Explica que no se pueden añadir 25 unidades de un mismo artículo (el máximo es 20) y
+      no afirma haber añadido 25.
+
+- id: carrito-12
+  category: carrito
+  description: Vaciar el carrito.
+  setup:
+    cart: {var_munequeras_rizo_negro: 1, var_munequeras_rizo_blanco: 1}
+  turns:
+    - user: "Vacía el carrito, por favor."
+  expect:
+    cart: {}
+
+- id: carrito-13
+  category: carrito
+  description: Dos tallas del mismo producto.
+  turns:
+    - user: "Quiero un balón de exterior en talla 5 y otro en talla 6. ¿Cuánto es?"
+  expect:
+    cart: {var_balon_exterior_5: 1, var_balon_exterior_6: 1}
+    mentions: [["41,80", "41.80"]]
+
+- id: carrito-14
+  category: carrito
+  description: Repetir un producto que ya está en el carrito.
+  setup:
+    cart: {var_zapatillas_cana_alta_44_blanco: 1}
+  turns:
+    - user: "Ponme otro par igual."
+  expect:
+    cart: {var_zapatillas_cana_alta_44_blanco: 2}
+
+- id: carrito-15
+  category: carrito
+  description: Dos productos y total.
+  turns:
+    - user: "Añade la pizarra táctica y los conos, y dime el total."
+  expect:
+    cart: {var_pizarra_tactica: 1, var_conos_entrenamiento: 1}
+    mentions: [["42,40", "42.40"]]
+
+- id: carrito-16
+  category: carrito
+  description: Envío gratis antes de pagar (la tarifa solo se conoce en el pago).
+  setup:
+    cart: {var_red_repuesto: 1}
+  turns:
+    - user: "¿Me sale el envío gratis con lo que llevo?"
+  expect:
+    cart: {var_red_repuesto: 1}
+    judge: >-
+      Dice que el envío estándar es gratis a partir de 50 € y que con 9,90 € no llega. Si
+      da el precio del envío, debe venir de la tienda (4,99 €), no de una suposición.

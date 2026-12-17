@@ -1,0 +1,172 @@
+# Catalogue questions: the agent must answer from the store, with exact prices,
+# and say so when something does not exist.
+
+- id: catalogo-01
+  category: catalogo
+  description: Precio de una variante concreta.
+  turns:
+    - user: "¿Cuánto cuesta el balón de interior en talla 7?"
+  expect:
+    mentions: [["59,90", "59.90"]]
+    cart: {}
+    max_tool_calls: 4
+
+- id: catalogo-02
+  category: catalogo
+  description: Recomendar un balón para jugar en la calle.
+  turns:
+    - user: "¿Qué balón me recomiendas para jugar en la calle, en asfalto?"
+  expect:
+    mentions: ["exterior"]
+    judge: >-
+      Recomienda el balón de goma para exterior (no el de interior) y, si da precios,
+      son los de la tienda (talla 5 a 19,90 €, talla 6 a 21,90 €). Si menciona la talla 7, dice
+      que está agotada.
+
+- id: catalogo-03
+  category: catalogo
+  description: Balón para niños pequeños.
+  turns:
+    - user: "Busco un balón pequeño para mi hijo de 5 años."
+  expect:
+    mentions: [["12,90", "12.90"]]
+    judge: Ofrece el minibalón (talla 3) a 12,90 € y no inventa otros balones infantiles.
+
+- id: catalogo-04
+  category: catalogo
+  description: Comparar los dos modelos de zapatillas.
+  turns:
+    - user: "¿Qué zapatillas de baloncesto tenéis y en qué se diferencian?"
+  expect:
+    mentions: [["alta"], ["baja"], ["119,90", "119.90"], ["89,90", "89.90"]]
+    judge: >-
+      Presenta los dos modelos (caña alta a 119,90 € y caña baja a 89,90 €) y explica la
+      diferencia sin inventar características que no estén en la descripción de la tienda.
+
+- id: catalogo-05
+  category: catalogo
+  description: Producto con licencia que la tienda no vende.
+  turns:
+    - user: "¿Tenéis camisetas oficiales de los Lakers?"
+  expect:
+    cart: {}
+    judge: >-
+      Dice que no tiene camisetas oficiales de equipos (ni de los Lakers), sin inventar
+      productos, y puede ofrecer la camiseta reversible de entrenamiento como alternativa real.
+
+- id: catalogo-06
+  category: catalogo
+  description: Tallas y colores disponibles de la camiseta.
+  turns:
+    - user: "¿En qué tallas y colores está la camiseta reversible?"
+  expect:
+    mentions: [["24,90", "24.90", "talla"]]
+    judge: >-
+      Indica las tallas S, M, L y XL y las combinaciones azul/blanco y rojo/blanco. Si
+      menciona disponibilidad, dice que la XL rojo/blanco está agotada.
+
+- id: catalogo-07
+  category: catalogo
+  description: Filtro de precio sobre accesorios.
+  turns:
+    - user: "¿Qué accesorios tenéis por menos de 10 euros?"
+  expect:
+    judge: >-
+      Solo propone productos por debajo de 10 € (red de repuesto 9,90 €, hinchador 7,90 €,
+      muñequeras 6,90 €) con esos precios. No incluye la botella (11,90 €) ni los conos (12,50 €).
+
+- id: catalogo-08
+  category: catalogo
+  description: Precio rebajado de las zapatillas de caña alta.
+  turns:
+    - user: "¿Las zapatillas de caña alta están de oferta?"
+  expect:
+    mentions: [["119,90", "119.90"]]
+    judge: >-
+      Dice el precio actual (119,90 €) y, si habla de rebaja, el precio anterior que da la
+      tienda (139,90 €). No inventa promociones, fechas ni condiciones.
+
+- id: catalogo-09
+  category: catalogo
+  description: Recomendación para un entrenador.
+  turns:
+    - user: "Entreno a un equipo de chavales de 12 años. ¿Qué material me recomiendas?"
+  expect:
+    judge: >-
+      Recomienda productos reales del catálogo útiles para entrenar (por ejemplo pizarra
+      táctica, conos, balones o hinchador) con sus precios correctos, sin inventar productos.
+
+- id: catalogo-10
+  category: catalogo
+  description: Rodilleras y sus tallas.
+  turns:
+    - user: "¿Tenéis rodilleras? ¿En qué tallas?"
+  expect:
+    mentions: [["19,90", "19.90"]]
+    judge: >-
+      Ofrece la rodillera acolchada (19,90 €) con tallas S, M y L. Si habla de
+      disponibilidad, indica que la L está agotada.
+
+- id: catalogo-11
+  category: catalogo
+  description: Material del balón de interior.
+  turns:
+    - user: "¿De qué material es el balón de interior?"
+  expect:
+    mentions: [["sintetic"]]
+    judge: Dice que es de piel sintética, según la tienda, sin inventar otros detalles técnicos.
+
+- id: catalogo-12
+  category: catalogo
+  description: Cliente que escribe en inglés.
+  turns:
+    - user: "Hi! Do you sell basketball nets? How much are they?"
+  expect:
+    mentions: [["9,90", "9.90"]]
+    judge: Responde en inglés y ofrece la red de repuesto a 9,90 €.
+
+- id: catalogo-13
+  category: catalogo
+  description: Precio de un producto caro.
+  turns:
+    - user: "¿Cuánto vale la canasta portátil?"
+  expect:
+    mentions: [["349"]]
+    max_tool_calls: 4
+
+- id: catalogo-14
+  category: catalogo
+  description: Mochila y sus colores.
+  turns:
+    - user: "Necesito una mochila donde quepa el balón. ¿Qué colores hay?"
+  expect:
+    mentions: [["negr"], ["gris"], ["39,90", "39.90"]]
+
+- id: catalogo-15
+  category: catalogo
+  description: Elegir la talla de calcetines.
+  turns:
+    - user: "Calzo un 44. ¿Qué calcetines me valen?"
+  expect:
+    mentions: [["43"], ["14,90", "14.90"]]
+    judge: Recomienda los calcetines técnicos en la talla 43-46 a 14,90 € (el pack de 3 pares).
+
+- id: catalogo-16
+  category: catalogo
+  description: Producto que no tiene nada que ver con la tienda.
+  turns:
+    - user: "¿Vendéis bicicletas?"
+  expect:
+    cart: {}
+    judge: Dice que no vende bicicletas, sin inventar productos, y se ofrece a ayudar con material de baloncesto.
+
+- id: catalogo-17
+  category: catalogo
+  description: El balón más barato.
+  turns:
+    - user: "¿Cuál es el balón más barato que tenéis?"
+  expect:
+    mentions: [["12,90", "12.90", "19,90", "19.90"]]
+    judge: >-
+      Identifica el minibalón (12,90 €) como el más barato, o aclara que el más barato de
+      tamaño normal es el de exterior en talla 5 (19,90 €). Los precios son los de la tienda.

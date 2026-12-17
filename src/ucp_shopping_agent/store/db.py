@@ -1,4 +1,4 @@
-"""SQLite storage for the demo store: catalog, stock and carts.
+"""SQLite storage for the demo store: catalog, stock, carts, checkouts and orders.
 
 The catalog is loaded from `data/catalog.json` on start-up. Search uses an
 FTS5 index with diacritics removed, so "balon munequeras" finds "Balón" and "Muñequeras".
@@ -52,6 +52,36 @@ CREATE TABLE IF NOT EXISTS carts (
     context     TEXT,           -- JSON object or NULL
     created_at  TEXT NOT NULL,
     expires_at  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS checkouts (
+    id          TEXT PRIMARY KEY,
+    agent       TEXT NOT NULL,  -- meta.ucp-agent.profile that created it
+    state       TEXT NOT NULL,  -- JSON: lines, buyer, destination, option_id, context
+    status      TEXT NOT NULL CHECK (status IN ('open', 'completed', 'canceled')),
+    order_id    TEXT,
+    payment     TEXT,           -- JSON display-safe instrument, never a credential
+    created_at  TEXT NOT NULL,
+    expires_at  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+    id          TEXT PRIMARY KEY,
+    number      INTEGER NOT NULL UNIQUE,
+    agent       TEXT NOT NULL,
+    checkout_id TEXT NOT NULL REFERENCES checkouts(id),
+    data        TEXT NOT NULL,  -- JSON snapshot: lines with prices, destination, option, totals
+    returns     TEXT NOT NULL DEFAULT '[]',  -- JSON array of return requests
+    created_at  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS idempotency (
+    key         TEXT PRIMARY KEY,
+    operation   TEXT NOT NULL,
+    target      TEXT NOT NULL,
+    request     TEXT NOT NULL,  -- SHA-256 of the canonical request
+    response    TEXT NOT NULL,  -- JSON of the response returned the first time
+    created_at  TEXT NOT NULL
 );
 """
 

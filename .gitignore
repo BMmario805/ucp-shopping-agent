@@ -30,3 +30,12 @@ htmlcov/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Eval runs (the summary is committed as evals/REPORT.md)
+evals/results/
+
+# Terraform state and local settings (the state can hold project details)
+deploy/terraform/.terraform/
+deploy/terraform/*.tfstate*
+deploy/terraform/terraform.tfvars
+deploy/terraform/.terraform.lock.hcl

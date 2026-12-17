@@ -6,17 +6,21 @@ from typing import Any
 
 from ucp_sdk.models.schemas import UcpBusinessSchema
 
-from .ucp import CAPABILITY_DOCS, SERVICE_SHOPPING, SPEC_BASE, UCP_VERSION
+from .payments import payment_handlers
+from .ucp import CAPABILITY_DOCS, EXTENDS, SERVICE_SHOPPING, SPEC_BASE, UCP_VERSION
 
 MCP_PATH = "/ucp/mcp"
 
 
-def business_profile(base_url: str) -> dict[str, Any]:
-    """Advertise the MCP transport and the capabilities this store implements.
+def _capability(name: str, spec: str, schema: str) -> dict[str, Any]:
+    entry = {"version": UCP_VERSION, "spec": spec, "schema": schema}
+    if name in EXTENDS:
+        entry["extends"] = EXTENDS[name]
+    return entry
 
-    `payment_handlers` is empty on purpose: checkout (and payments) are not
-    implemented yet, and the spec requires the registry to be present anyway.
-    """
+
+def business_profile(base_url: str) -> dict[str, Any]:
+    """Advertise the MCP transport, the capabilities and the demo payment handler."""
     profile = {
         "ucp": {
             "version": UCP_VERSION,
@@ -32,10 +36,9 @@ def business_profile(base_url: str) -> dict[str, Any]:
                 ]
             },
             "capabilities": {
-                name: [{"version": UCP_VERSION, "spec": spec, "schema": schema}]
-                for name, (spec, schema) in CAPABILITY_DOCS.items()
+                name: [_capability(name, spec, schema)] for name, (spec, schema) in CAPABILITY_DOCS.items()
             },
-            "payment_handlers": {},
+            "payment_handlers": payment_handlers(),
         }
     }
     UcpBusinessSchema.model_validate(profile["ucp"])  # fail fast if the profile drifts from the spec

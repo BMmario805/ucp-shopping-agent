@@ -44,7 +44,13 @@ def euros(cents: int) -> str:
 
 
 def _messages(payload: dict[str, Any]) -> list[str]:
-    return [m["content"] for m in payload.get("messages", [])]
+    """Errors and warnings: what is wrong or needs the customer."""
+    return [m["content"] for m in payload.get("messages", []) if m.get("type") != "info"]
+
+
+def _notes(payload: dict[str, Any]) -> list[str]:
+    """Informational store messages, such as the shipping rule worked out for this cart."""
+    return [m["content"] for m in payload.get("messages", []) if m.get("type") == "info"]
 
 
 def _is_error(payload: dict[str, Any]) -> bool:
@@ -84,15 +90,18 @@ async def search_products(
         # not the product's full price_range.
         amounts = [v["price"]["amount"] for v in p["variants"]]
         low, high = min(amounts), max(amounts)
-        results.append(
-            {
-                "product_id": p["id"],
-                "title": p["title"],
-                "price": euros(low) if low == high else f"{euros(low)} – {euros(high)}",
-                "in_stock": any(v.get("availability", {}).get("available") for v in p["variants"]),
-                "rating": p.get("rating", {}).get("value"),
-            }
-        )
+        result = {
+            "product_id": p["id"],
+            "title": p["title"],
+            "price": euros(low) if low == high else f"{euros(low)} – {euros(high)}",
+            "in_stock": any(v.get("availability", {}).get("available") for v in p["variants"]),
+            "rating": p.get("rating", {}).get("value"),
+        }
+        before = {v["list_price"]["amount"] for v in p["variants"] if "list_price" in v}
+        if len(before) == 1 and low == high:
+            result["price_before_discount"] = euros(before.pop())
+            result["discount"] = euros(min(v["list_price"]["amount"] for v in p["variants"]) - low)
+        results.append(result)
     return {"results": results, "total_matches": payload.get("pagination", {}).get("total_count")}
 
 
@@ -106,21 +115,25 @@ async def get_product_details(product_id: str) -> dict[str, Any]:
     if _is_error(payload):
         return {"error": " ".join(_messages(payload))}
     p = payload["product"]
+    variants = []
+    for v in p["variants"]:
+        variant = {
+            "variant_id": v["id"],
+            "options": {o["name"]: o["label"] for o in v.get("options", [])},
+            "price": euros(v["price"]["amount"]),
+            "in_stock": v.get("availability", {}).get("available", False),
+            "low_stock": v.get("metadata", {}).get("low_stock", False),
+        }
+        if "list_price" in v:
+            variant["price_before_discount"] = euros(v["list_price"]["amount"])
+            variant["discount"] = euros(v["list_price"]["amount"] - v["price"]["amount"])
+        variants.append(variant)
     return {
         "product_id": p["id"],
         "title": p["title"],
         "description": p["description"].get("plain", ""),
         "options": {o["name"]: [v["label"] for v in o["values"]] for o in p.get("options", [])},
-        "variants": [
-            {
-                "variant_id": v["id"],
-                "options": {o["name"]: o["label"] for o in v.get("options", [])},
-                "price": euros(v["price"]["amount"]),
-                "in_stock": v.get("availability", {}).get("available", False),
-                "low_stock": v.get("metadata", {}).get("low_stock", False),
-            }
-            for v in p["variants"]
-        ],
+        "variants": variants,
     }
 
 
@@ -156,6 +169,8 @@ def _summary(cart: dict[str, Any]) -> dict[str, Any]:
     titles = {f"$.line_items[{i}]": li["item"]["title"] for i, li in enumerate(cart["line_items"])}
     problems = []
     for m in cart.get("messages", []):
+        if m.get("type") == "info":
+            continue
         line = (m.get("path") or "").removesuffix(".quantity")
         problems.append(f"{titles.get(line, 'Carrito')}: {m['content']}")
     total = next(t["amount"] for t in cart["totals"] if t["type"] == "total")
@@ -172,6 +187,7 @@ def _summary(cart: dict[str, Any]) -> dict[str, Any]:
         ],
         "total": euros(total),
         "problems": problems,
+        "notes": _notes(cart),
     }
 
 

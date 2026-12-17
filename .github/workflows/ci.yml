@@ -35,3 +35,33 @@ jobs:
 
       - name: Test
         run: uv run pytest
+
+  deploy-config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the image
+        run: docker build -t rebote .
+
+      - name: Image starts both services
+        run: |
+          docker run -d --name store -p 8080:8080 rebote ucp-store
+          docker run -d --name web -p 8000:8080 -e K_SERVICE=web -e GOOGLE_API_KEY=unused rebote
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8080/healthz && curl -sf http://localhost:8000/healthz && exit 0
+            sleep 1
+          done
+          docker logs store; docker logs web; exit 1
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.9"
+
+      - name: Terraform format and validate
+        working-directory: deploy/terraform
+        run: |
+          terraform fmt -check
+          terraform init -backend=false
+          terraform validate

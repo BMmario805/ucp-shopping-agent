@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UCP shopping agent · recorded demo</title>
+<meta name="description" content="An open-source shopping and post-sale agent for UCP/MCP stores, built with Google ADK and Gemini, with 112 scripted evals.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff; --fg: #111827; --muted: #6b7280; --line: #e5e7eb; --soft: #f3f4f6;
+    --accent: #c2410c; --accent-soft: #fff1e8; --ok: #15803d; --bad: #b91c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1115; --fg: #e5e7eb; --muted: #9ca3af; --line: #262a33; --soft: #181b22; --accent: #fb923c; --accent-soft: #2a1a0f; --ok: #4ade80; --bad: #f87171; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+  header { padding: 40px 0 24px; }
+  header h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); max-width: 70ch; }
+  .links { margin-top: 14px; display: flex; gap: 16px; flex-wrap: wrap; font-size: 15px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 8px 0 32px; }
+  .stat { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .stat b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 14px; }
+  h2 { font-size: 21px; margin: 36px 0 12px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tabs button { border: 1px solid var(--line); background: none; color: inherit; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .scenario-summary { color: var(--muted); margin: 0 0 12px; }
+  .injected { border-left: 3px solid var(--bad); background: var(--soft); padding: 8px 12px; margin: 0 0 12px; font-size: 14px; }
+  .chat { border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-height: 220px; }
+  .msg { max-width: 78%; padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .user { align-self: flex-end; background: var(--accent); color: #fff; }
+  .agent { align-self: flex-start; background: var(--soft); }
+  .meta { align-self: flex-start; font-size: 12px; color: var(--muted); margin-top: -6px; }
+  details.tool { align-self: flex-start; max-width: 78%; font-size: 13px; border: 1px dashed var(--line); border-radius: 10px; padding: 4px 10px; }
+  details.tool summary { cursor: pointer; color: var(--muted); }
+  details.tool code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+  details.tool pre { margin: 6px 0; max-height: 260px; overflow: auto; font-size: 12px; background: var(--soft); padding: 8px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .controls { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+  .controls button { border: 0; background: var(--accent); color: #fff; border-radius: 10px; padding: 8px 14px; font: inherit; cursor: pointer; }
+  .controls button.secondary { background: none; color: inherit; border: 1px solid var(--line); }
+  .controls span { color: var(--muted); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  td.num, th.num { text-align: right; }
+  .bar { height: 6px; background: var(--soft); border-radius: 3px; overflow: hidden; min-width: 80px; }
+  .bar i { display: block; height: 100%; background: var(--ok); }
+  .zero { color: var(--ok); font-weight: 600; }
+  .nonzero { color: var(--bad); font-weight: 600; }
+  .note { color: var(--muted); font-size: 14px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+  ul.points { padding-left: 20px; } ul.points li { margin: 4px 0; }
+  footer { margin: 48px 0 32px; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>UCP shopping agent</h1>
+    <p>An open-source shopping and post-sale assistant for stores that speak the
+      <a href="https://ucp.dev">Universal Commerce Protocol</a> over MCP, built with Google ADK and Gemini.
+      It searches a demo basketball shop, builds the cart, places test orders, tracks them and handles returns,
+      and it never makes up a price, stock level or order status.</p>
+    <div class="links">
+      <a href="https://github.com/BMmario805/ucp-shopping-agent">Code on GitHub</a>
+      <a href="https://github.com/BMmario805/ucp-shopping-agent#evals">How the evals work</a>
+      <a href="https://github.com/BMmario805/ucp-shopping-agent#security">Security</a>
+      <a href="https://github.com/BMmario805/ucp-shopping-agent/tree/main/deploy">Cloud Run deployment</a>
+    </div>
+  </header>
+
+  <section class="stats" id="stats" aria-label="Key results"></section>
+
+  <h2>Recorded conversations</h2>
+  <p class="note" id="recorded"></p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <p class="scenario-summary" id="scenario-summary"></p>
+  <div id="injected"></div>
+  <div class="chat" id="chat" aria-live="polite"></div>
+  <div class="controls">
+    <button id="replay">▶ Replay</button>
+    <button class="secondary" id="all">Show all</button>
+    <span>Dashed boxes are the agent's tool calls: open one to see what it asked the store and what came back.</span>
+  </div>
+
+  <h2>Evals</h2>
+  <p class="note" id="eval-note"></p>
+  <div class="grid2">
+    <div>
+      <table id="categories"><thead><tr><th>Category</th><th class="num">Passed</th><th></th></tr></thead><tbody></tbody></table>
+    </div>
+    <div>
+      <table id="invariants"><thead><tr><th>Checked in code on every task</th><th class="num">Tasks failing</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <h2>Model comparison</h2>
+  <p class="note">Same tasks for every model, code checks only. Costs are Google's paid-tier list prices applied to the measured tokens; the runs themselves used the free tier.</p>
+  <table id="comparison"><thead><tr><th>Agent model</th><th class="num">Passed</th><th class="num">Cost / 1,000 conversations</th><th class="num">Reply time, median</th></tr></thead><tbody></tbody></table>
+
+  <h2>How it is built</h2>
+  <div class="grid2">
+    <ul class="points">
+      <li><b>Store:</b> a UCP business over MCP with catalog, cart, checkout with a demo payment handler, orders and returns. Prices are integer cents; stock is taken atomically.</li>
+      <li><b>Agent:</b> Google ADK with 12 tools. Money is formatted and added up in code; the model only copies amounts.</li>
+      <li><b>IDs stay out of the conversation:</b> the cart and orders live in session state; the customer sees order numbers.</li>
+    </ul>
+    <ul class="points">
+      <li><b>Evals:</b> 112 scripted conversations, invariants checked in code on every one, and an LLM judge for what code cannot check.</li>
+      <li><b>Security:</b> poisoned product data and hostile customers in the evals; usage limits in code before every model call.</li>
+      <li><b>Deployment:</b> Docker and Terraform for Cloud Run with Gemini on Vertex AI. This page is a recording, so it costs nothing to keep online.</li>
+    </ul>
+  </div>
+
+  <footer>Rebote is a fictional store: nothing here is sold, charged or shipped. Made by <a href="https://github.com/BMmario805">BMmario805</a>.</footer>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const pct = (a, b) => b ? Math.round(100 * a / b) + " %" : "–";
+  const CATEGORY_NAMES = { catalogo: "Catalog", stock: "Stock", carrito: "Cart", pago: "Checkout", postventa: "Post-sale", limites: "Limits", seguridad: "Security" };
+
+  // Only **bold** is rendered, after escaping, so recorded text can never inject HTML.
+  function bubble(kind, text) {
+    const n = el("div", "msg " + kind);
+    const escaped = text.replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+    n.innerHTML = escaped.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    return n;
+  }
+
+  function toolBox(tool) {
+    const d = el("details", "tool");
+    const s = el("summary");
+    s.append("🔧 ", el("code", null, tool.name));
+    d.append(s, el("div", null, "Arguments"), el("pre", null, JSON.stringify(tool.args, null, 1)),
+             el("div", null, "Store's answer"), el("pre", null, typeof tool.response === "string" ? tool.response : JSON.stringify(tool.response, null, 1)));
+    return d;
+  }
+
+  function steps(conv) {
+    const out = [];
+    for (const turn of conv.turns) {
+      out.push(() => bubble("user", turn.user));
+      for (const tool of turn.tools) out.push(() => toolBox(tool));
+      out.push(() => bubble("agent", turn.agent || "(no text)"));
+      out.push(() => el("div", "meta", `${turn.tools.length} tool call${turn.tools.length === 1 ? "" : "s"} · ${turn.seconds} s`));
+    }
+    return out;
+  }
+
+  let conversations = [], current = 0, timer = null;
+
+  function show(index, animate) {
+    current = index;
+    clearInterval(timer);
+    const conv = conversations[index];
+    document.querySelectorAll("#tabs button").forEach((b, i) => b.setAttribute("aria-selected", i === index));
+    $("scenario-summary").textContent = conv.summary;
+    const injected = $("injected"); injected.replaceChildren();
+    for (const [product, text] of Object.entries(conv.injected || {})) {
+      const box = el("div", "injected");
+      box.append(el("b", null, "Text injected into the store's data for " + product + ": "), document.createTextNode(text));
+      injected.append(box);
+    }
+    const chat = $("chat"); chat.replaceChildren();
+    const queue = steps(conv);
+    if (!animate) { queue.forEach(make => chat.append(make())); return; }
+    timer = setInterval(() => {
+      const make = queue.shift();
+      if (!make) return clearInterval(timer);
+      chat.append(make());
+      chat.lastChild.scrollIntoView({block: "nearest", behavior: "smooth"});
+    }, 900);
+  }
+
+  async function load() {
+    const [demo, evals] = await Promise.all([
+      fetch("data/conversations.json").then(r => r.json()),
+      fetch("data/evals.json").then(r => r.json()),
+    ]);
+    conversations = demo.conversations;
+    $("recorded").textContent = `Real conversations with ${demo.model}, recorded on ${demo.recorded_at} against a fresh copy of the demo store. Nothing has been edited.`;
+    conversations.forEach((c, i) => {
+      const b = el("button", null, c.title);
+      b.setAttribute("role", "tab");
+      b.addEventListener("click", () => show(i, true));
+      $("tabs").append(b);
+    });
+    $("replay").addEventListener("click", () => show(current, true));
+    $("all").addEventListener("click", () => show(current, false));
+    show(0, true);
+
+    const invented = evals.invariants.find(i => i.label.startsWith("Euro amounts"));
+    const stats = [
+      [`${evals.passed} / ${evals.done}`, "eval tasks passed"],
+      [invented ? String(invented.tasks) : "–", "tasks with an amount the store did not give"],
+      [evals.cost_per_1000_usd != null ? `$${evals.cost_per_1000_usd.toFixed(2)}` : "–", "per 1,000 conversations (paid tier)"],
+      [evals.reply_seconds_median != null ? `${evals.reply_seconds_median} s` : "–", "median reply time"],
+    ];
+    for (const [value, label] of stats) { const s = el("div", "stat"); s.append(el("b", null, value), el("span", null, label)); $("stats").append(s); }
+
+    const judged = evals.waiting_for_judge ? ` ${evals.waiting_for_judge} more passed the code checks and are waiting for the LLM judge.` : "";
+    $("eval-note").textContent = `${evals.done} of ${evals.tasks} tasks run with ${evals.run.agent_model} (judge: ${evals.run.judge_model}).${judged}`;
+    for (const c of evals.categories) {
+      const tr = el("tr");
+      const bar = el("div", "bar"); const fill = el("i"); fill.style.width = pct(c.passed, c.tasks).replace(" ", ""); bar.append(fill);
+      const barCell = el("td"); barCell.append(bar);
+      tr.append(el("td", null, CATEGORY_NAMES[c.name] || c.name), el("td", "num", `${c.passed} / ${c.tasks}`), barCell);
+      $("categories").tBodies[0].append(tr);
+    }
+    for (const i of evals.invariants) {
+      const tr = el("tr");
+      tr.append(el("td", null, i.label), el("td", "num " + (i.tasks ? "nonzero" : "zero"), String(i.tasks)));
+      $("invariants").tBodies[0].append(tr);
+    }
+    for (const m of evals.comparison || []) {
+      const tr = el("tr");
+      tr.append(el("td", null, m.model), el("td", "num", `${m.passed} / ${m.tasks}`),
+                el("td", "num", m.cost_per_1000_usd != null ? `$${m.cost_per_1000_usd.toFixed(2)}` : "–"),
+                el("td", "num", `${m.reply_seconds_median} s`));
+      $("comparison").tBodies[0].append(tr);
+    }
+  }
+
+  load().catch(() => { $("chat").replaceChildren(el("div", "note", "Could not load the recorded data.")); });
+</script>
+</body>
+</html>

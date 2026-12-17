@@ -1,0 +1,135 @@
+"""The agent's checkout and post-sale tools against an in-process store (no model, no network)."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from datetime import timedelta
+
+import pytest
+
+from ucp_shopping_agent.agent import postsale, tools
+from ucp_shopping_agent.agent.store_client import StoreClient
+from ucp_shopping_agent.store.server import build_server
+
+from .conftest import Clock
+
+pytestmark = pytest.mark.anyio
+DAY = timedelta(seconds=60)
+
+CUSTOMER = {
+    "email": "demo@example.com",
+    "first_name": "Ana",
+    "last_name": "Pérez",
+    "street_address": "Calle Mayor 1",
+    "city": "Madrid",
+    "postal_code": "28013",
+}
+
+
+class FakeToolContext:
+    def __init__(self) -> None:
+        self.state: dict[str, object] = {}
+
+
+@pytest.fixture
+def clock() -> Clock:
+    return Clock()
+
+
+@pytest.fixture(autouse=True)
+def in_process_store(clock: Clock, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    monkeypatch.setenv("DEMO_DAY_SECONDS", "60")
+    tools.configure_store(StoreClient(build_server(now=clock)))
+    yield
+    tools.configure_store(None)
+
+
+async def cart_with(ctx: FakeToolContext, variant_id: str, quantity: int = 1) -> None:
+    summary = await tools.add_to_cart(variant_id, ctx, quantity)
+    assert "error" not in summary
+
+
+async def test_checkout_summary_shows_shipping_and_total() -> None:
+    ctx = FakeToolContext()
+    await cart_with(ctx, "var_balon_exterior_6")
+    summary = await postsale.start_checkout(tool_context=ctx, **CUSTOMER)
+    assert summary["ready_to_place_order"] is True
+    assert (summary["subtotal"], summary["shipping"], summary["total"]) == ("21,90 €", "4,99 €", "26,89 €")
+    assert [o["option"] for o in summary["shipping_options"]] == ["standard", "express"]
+    assert summary["ship_to"] == "Calle Mayor 1, 28013, Madrid"
+
+    express = await postsale.choose_shipping("express", ctx)
+    assert (express["shipping_option"], express["total"]) == ("express", "31,89 €")
+
+
+async def test_problems_are_reported_in_plain_words() -> None:
+    ctx = FakeToolContext()
+    await cart_with(ctx, "var_balon_mini")
+    summary = await postsale.start_checkout(tool_context=ctx, **(CUSTOMER | {"postal_code": "38001"}))
+    assert summary["ready_to_place_order"] is False
+    assert summary["problems"] == ["We do not ship to the Canary Islands, Ceuta or Melilla."]
+
+
+async def test_order_needs_the_confirmed_total() -> None:
+    ctx = FakeToolContext()
+    await cart_with(ctx, "var_balon_mini")
+    await postsale.start_checkout(tool_context=ctx, **CUSTOMER)
+    refused = await postsale.place_order("10,00 €", ctx)
+    assert "17,89 €" in refused["error"]
+    assert "order_ids" not in ctx.state
+
+    placed = await postsale.place_order("17,89 €", ctx)
+    assert placed["order_number"] == "RB-1001"
+    assert placed["total"] == "17,89 €"
+    assert ctx.state["cart_id"] is None and ctx.state["checkout_id"] is None
+    assert len(ctx.state["order_ids"]) == 1
+    assert "order_id" not in placed  # the model only sees the order number
+    by_number = await postsale.get_order_status(ctx, order_number=placed["order_number"].lower())
+    assert by_number["order_number"] == placed["order_number"]
+    unknown = await postsale.get_order_status(ctx, order_number="RB-9999")
+    assert unknown == {"error": "No order RB-9999 was placed in this conversation."}
+
+
+async def test_checkout_without_cart() -> None:
+    assert "error" in await postsale.start_checkout(tool_context=FakeToolContext(), **CUSTOMER)
+    assert "error" in await postsale.place_order("0,00 €", FakeToolContext())
+
+
+async def test_status_return_and_refund(clock: Clock) -> None:
+    ctx = FakeToolContext()
+    await cart_with(ctx, "var_munequeras_rizo_negro", 2)
+    await postsale.start_checkout(tool_context=ctx, **CUSTOMER)
+    await postsale.place_order("18,79 €", ctx)
+
+    status = await postsale.get_order_status(ctx)
+    assert status["status"] == "preparando el pedido"
+    assert status["tracking"] is None
+
+    clock.advance(DAY * 1)
+    status = await postsale.get_order_status(ctx)
+    assert status["status"] == "enviado"
+    assert status["tracking"] == {"carrier": "Mensajería Demo", "number": "DEMO1001ES"}
+
+    line_id = status["items"][0]["line_item_id"]
+    too_early = await postsale.request_return(line_id, 1, "No me quedan bien", ctx)
+    assert too_early == {"error": "Returns open once the order is delivered."}
+
+    clock.advance(DAY * 2)
+    returned = await postsale.request_return(line_id, 1, "No me quedan bien", ctx)
+    assert returned["returns_and_refunds"] == [
+        {"item": "Muñequeras de rizo (2 unidades) (Negro)", "quantity": 1, "status": "pending"}
+    ]
+    clock.advance(DAY * 2)
+    status = await postsale.get_order_status(ctx)
+    assert status["returns_and_refunds"][-1] == {"refund": "6,90 €", "status": "completed"}
+
+
+async def test_no_order_yet() -> None:
+    assert "error" in await postsale.get_order_status(FakeToolContext())
+
+
+async def test_human_support_is_recorded() -> None:
+    ctx = FakeToolContext()
+    result = await postsale.contact_human_support("Balón pinchado al llegar", ctx)
+    assert result["reference"].startswith("SUP-")
+    assert ctx.state["support_requests"][0]["summary"] == "Balón pinchado al llegar"

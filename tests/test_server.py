@@ -9,7 +9,7 @@ from ucp_sdk.models.schemas import CatalogSearchResponse, UcpBusinessSchema
 
 from ucp_shopping_agent.store.server import build_server, create_app
 
-from .conftest import META
+from .conftest import ADDRESS, META, demo_payment
 
 pytestmark = pytest.mark.anyio
 
@@ -21,6 +21,13 @@ EXPECTED_TOOLS = {
     "get_cart",
     "update_cart",
     "cancel_cart",
+    "create_checkout",
+    "get_checkout",
+    "update_checkout",
+    "complete_checkout",
+    "cancel_checkout",
+    "get_order",
+    "rebote_request_return",
 }
 
 
@@ -95,5 +102,73 @@ def test_business_profile_is_served_at_well_known() -> None:
         "dev.ucp.shopping.catalog.search",
         "dev.ucp.shopping.catalog.lookup",
         "dev.ucp.shopping.cart",
+        "dev.ucp.shopping.checkout",
+        "dev.ucp.shopping.fulfillment",
+        "dev.ucp.shopping.order",
     }
+    assert ucp.capabilities["dev.ucp.shopping.fulfillment"][0].extends == "dev.ucp.shopping.checkout"
+    handler = ucp.payment_handlers["io.github.bmmario805.demo_payment"][0]
+    assert handler.id == "demo_pay"
     assert health.json()["status"] == "ok"
+
+
+def test_policy_and_order_pages() -> None:
+    app = create_app(base_url="https://shop.example")
+    with TestClient(app, base_url="http://localhost") as http:
+        returns = http.get("/policies/returns")
+        missing = http.get("/policies/nope")
+        order = http.get("/orders/order_unknown")
+    assert returns.status_code == 200
+    assert "30 días" in returns.text
+    assert missing.status_code == 404
+    assert order.status_code == 404
+
+
+async def test_full_purchase_over_mcp() -> None:
+    async with Client(build_server()) as client:
+        created = await client.call_tool(
+            "create_checkout",
+            {
+                "meta": META,
+                "checkout": {
+                    "line_items": [{"item": {"id": "BAL-EXT-6"}, "quantity": 1}],
+                    "buyer": {"email": "demo@example.com"},
+                    "fulfillment": {"methods": [{"type": "shipping", "destinations": [ADDRESS]}]},
+                },
+            },
+        )
+        checkout = created.structured_content
+        assert checkout["status"] == "ready_for_complete"
+        assert "io.github.bmmario805.demo_payment" in checkout["ucp"]["payment_handlers"]
+
+        args = {"meta": META | {"idempotency-key": "idem-1"}, "id": checkout["id"], "checkout": demo_payment()}
+        done = (await client.call_tool("complete_checkout", args)).structured_content
+        assert done["status"] == "completed"
+        order = (await client.call_tool("get_order", {"meta": META, "id": done["order"]["id"]})).structured_content
+        assert order["label"] == done["order"]["label"]
+        assert order["fulfillment"]["events"][0]["type"] == "processing"
+
+        other = {"ucp-agent": {"profile": "https://intruder.example/p.json"}}
+        hidden = (await client.call_tool("get_order", {"meta": other, "id": order["id"]})).structured_content
+        assert hidden["messages"][0]["code"] == "not_found"
+
+
+async def test_complete_requires_an_idempotency_key() -> None:
+    async with Client(build_server()) as client:
+        with pytest.raises(MCPError) as excinfo:
+            await client.call_tool("complete_checkout", {"meta": META, "id": "chk_x", "checkout": demo_payment()})
+    assert excinfo.value.error.code == -32602
+
+
+async def test_reused_idempotency_key_is_error_32000() -> None:
+    async with Client(build_server()) as client:
+        created = await client.call_tool(
+            "create_checkout",
+            {"meta": META, "checkout": {"line_items": [{"item": {"id": "BAL-MIN-3"}, "quantity": 1}]}},
+        )
+        checkout_id = created.structured_content["id"]
+        meta = META | {"idempotency-key": "idem-2"}
+        await client.call_tool("cancel_checkout", {"meta": meta, "id": checkout_id})
+        with pytest.raises(MCPError) as excinfo:
+            await client.call_tool("cancel_checkout", {"meta": meta, "id": "chk_another"})
+    assert excinfo.value.error.code == -32000

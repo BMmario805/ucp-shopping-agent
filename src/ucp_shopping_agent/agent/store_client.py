@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from mcp import Client
+from mcp import Client, MCPError
 from mcp.server.mcpserver import MCPServer
 
 DEFAULT_STORE_URL = "http://localhost:8080/ucp/mcp"
@@ -33,11 +33,19 @@ class StoreClient:
             os.getenv("AGENT_PROFILE_URL", DEFAULT_AGENT_PROFILE),
         )
 
-    async def call(self, tool: str, **arguments: Any) -> dict[str, Any]:
-        """Call a UCP tool and return its structured payload (business errors included)."""
-        meta = {"ucp-agent": {"profile": self.agent_profile}}
-        async with Client(self.server) as client:
-            result = await client.call_tool(tool, {"meta": meta, **arguments})
+    async def call(self, tool: str, *, idempotency_key: str | None = None, **arguments: Any) -> dict[str, Any]:
+        """Call a UCP tool and return its structured payload (business errors included).
+
+        Raises StoreError for protocol errors (JSON-RPC errors or tool failures).
+        """
+        meta: dict[str, Any] = {"ucp-agent": {"profile": self.agent_profile}}
+        if idempotency_key:
+            meta["idempotency-key"] = idempotency_key
+        try:
+            async with Client(self.server) as client:
+                result = await client.call_tool(tool, {"meta": meta, **arguments})
+        except MCPError as exc:
+            raise StoreError(str(exc)) from exc
         if result.is_error or result.structured_content is None:
             text = " ".join(getattr(block, "text", "") for block in result.content)
             raise StoreError(text or f"{tool} failed")
