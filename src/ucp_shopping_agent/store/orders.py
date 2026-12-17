@@ -270,6 +270,14 @@ class OrderService:
         }
         if adjustments:
             payload["adjustments"] = adjustments
-        if extra_messages:
-            payload["messages"] = extra_messages
+        if delivered:
+            closes = delivered_at + day * RETURN_WINDOW_DAYS
+            returns_note = (
+                f"Returns are open until {closes:%d/%m %H:%M} (UTC): free, {RETURN_WINDOW_DAYS} days from delivery."
+                if now <= closes
+                else f"The {RETURN_WINDOW_DAYS}-day return window for this order has closed."
+            )
+        else:
+            returns_note = f"Returns open once the order is delivered: free, {RETURN_WINDOW_DAYS} days from delivery."
+        payload["messages"] = [*(extra_messages or []), message("info", "returns", returns_note)]
         return Order.model_validate(payload)

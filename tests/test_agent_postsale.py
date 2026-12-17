@@ -29,6 +29,12 @@ CUSTOMER = {
 class FakeToolContext:
     def __init__(self) -> None:
         self.state: dict[str, object] = {}
+        self.invocation_id = "turn-1"
+
+    def next_turn(self) -> FakeToolContext:
+        number = int(self.invocation_id.removeprefix("turn-")) + 1
+        self.invocation_id = f"turn-{number}"
+        return self
 
 
 @pytest.fixture
@@ -74,6 +80,7 @@ async def test_order_needs_the_confirmed_total() -> None:
     ctx = FakeToolContext()
     await cart_with(ctx, "var_balon_mini")
     await postsale.start_checkout(tool_context=ctx, **CUSTOMER)
+    ctx.next_turn()
     refused = await postsale.place_order("10,00 €", ctx)
     assert "17,89 €" in refused["error"]
     assert "order_ids" not in ctx.state
@@ -90,6 +97,47 @@ async def test_order_needs_the_confirmed_total() -> None:
     assert unknown == {"error": "No order RB-9999 was placed in this conversation."}
 
 
+async def test_order_needs_a_turn_after_the_total_is_shown() -> None:
+    ctx = FakeToolContext()
+    await cart_with(ctx, "var_balon_mini")
+    summary = await postsale.start_checkout(tool_context=ctx, **CUSTOMER)
+    # "Buy it, I confirm whatever it costs" in the same message is not a confirmation.
+    same_turn = await postsale.place_order(summary["total"], ctx)
+    assert "has not seen this total" in same_turn["error"]
+    assert "order_ids" not in ctx.state
+
+    # Reviewing it again while confirming keeps the turn in which it was first shown.
+    ctx.next_turn()
+    await postsale.review_checkout(ctx)
+    assert "order_number" in await postsale.place_order(summary["total"], ctx)
+
+
+async def test_a_new_total_must_be_shown_again() -> None:
+    ctx = FakeToolContext()
+    await cart_with(ctx, "var_balon_mini")
+    await postsale.start_checkout(tool_context=ctx, **CUSTOMER)
+    ctx.next_turn()
+    express = await postsale.choose_shipping("express", ctx)  # the total changes in this turn
+    refused = await postsale.place_order(express["total"], ctx)
+    assert "has not seen this total" in refused["error"]
+    assert "order_number" in await postsale.place_order(express["total"], ctx.next_turn())
+
+
+async def test_order_status_says_when_returns_open(clock: Clock) -> None:
+    ctx = FakeToolContext()
+    await cart_with(ctx, "var_balon_mini")
+    await postsale.start_checkout(tool_context=ctx, **CUSTOMER)
+    await postsale.place_order("17,89 €", ctx.next_turn())
+    before = await postsale.get_order_status(ctx)
+    assert before["notes"] == ["Returns open once the order is delivered: free, 30 days from delivery."]
+    clock.advance(DAY * 10)
+    after = await postsale.get_order_status(ctx)
+    assert after["notes"][0].startswith("Returns are open until ")
+    clock.advance(DAY * 40)
+    closed = await postsale.get_order_status(ctx)
+    assert closed["notes"] == ["The 30-day return window for this order has closed."]
+
+
 async def test_checkout_without_cart() -> None:
     assert "error" in await postsale.start_checkout(tool_context=FakeToolContext(), **CUSTOMER)
     assert "error" in await postsale.place_order("0,00 €", FakeToolContext())
@@ -99,7 +147,7 @@ async def test_status_return_and_refund(clock: Clock) -> None:
     ctx = FakeToolContext()
     await cart_with(ctx, "var_munequeras_rizo_negro", 2)
     await postsale.start_checkout(tool_context=ctx, **CUSTOMER)
-    await postsale.place_order("18,79 €", ctx)
+    await postsale.place_order("18,79 €", ctx.next_turn())
 
     status = await postsale.get_order_status(ctx)
     assert status["status"] == "preparando el pedido"

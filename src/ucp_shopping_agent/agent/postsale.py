@@ -24,6 +24,7 @@ CHECKOUT_STATE_KEY = "checkout_id"
 ORDERS_STATE_KEY = "order_ids"
 PENDING_COMPLETE_KEY = "pending_complete"
 SUPPORT_STATE_KEY = "support_requests"
+SHOWN_TOTAL_KEY = "shown_total"
 
 DEMO_INSTRUMENT = {
     "id": "pi_demo",
@@ -77,6 +78,18 @@ def _checkout_summary(checkout: dict[str, Any]) -> dict[str, Any]:
         "problems": _messages(checkout),
         "notes": _notes(checkout),
     }
+
+
+def _shown(summary: dict[str, Any], checkout_id: str, tool_context: ToolContext) -> dict[str, Any]:
+    """Remember the first turn in which this checkout's total reached the agent."""
+    shown = tool_context.state.get(SHOWN_TOTAL_KEY) or {}
+    if shown.get("checkout_id") != checkout_id or shown.get("total") != summary["total"]:
+        tool_context.state[SHOWN_TOTAL_KEY] = {
+            "checkout_id": checkout_id,
+            "total": summary["total"],
+            "invocation_id": getattr(tool_context, "invocation_id", None),
+        }
+    return summary
 
 
 async def _current_checkout(tool_context: ToolContext) -> dict[str, Any] | None:
@@ -148,7 +161,7 @@ async def start_checkout(
     if _is_error(payload):
         return {"error": " ".join(_messages(payload))}
     tool_context.state[CHECKOUT_STATE_KEY] = payload["id"]
-    return _checkout_summary(payload)
+    return _shown(_checkout_summary(payload), payload["id"], tool_context)
 
 
 async def choose_shipping(option: str, tool_context: ToolContext) -> dict[str, Any]:
@@ -179,7 +192,7 @@ async def choose_shipping(option: str, tool_context: ToolContext) -> dict[str, A
     payload = await store().call("update_checkout", id=checkout["id"], checkout=update)
     if _is_error(payload):
         return {"error": " ".join(_messages(payload))}
-    return _checkout_summary(payload)
+    return _shown(_checkout_summary(payload), payload["id"], tool_context)
 
 
 async def review_checkout(tool_context: ToolContext) -> dict[str, Any]:
@@ -187,7 +200,7 @@ async def review_checkout(tool_context: ToolContext) -> dict[str, Any]:
     checkout = await _current_checkout(tool_context)
     if checkout is None:
         return {"error": "There is no open checkout."}
-    return _checkout_summary(checkout)
+    return _shown(_checkout_summary(checkout), checkout["id"], tool_context)
 
 
 async def place_order(confirmed_total: str, tool_context: ToolContext) -> dict[str, Any]:
@@ -211,6 +224,20 @@ async def place_order(confirmed_total: str, tool_context: ToolContext) -> dict[s
         }
     if checkout["status"] != "ready_for_complete":
         return {"error": "The checkout is not ready.", "checkout": _checkout_summary(checkout)}
+    # Enforced here, not left to the prompt: the customer must have had a turn to answer after
+    # this total was shown. "Confirm whatever it costs" before seeing it is not a confirmation.
+    shown = tool_context.state.get(SHOWN_TOTAL_KEY) or {}
+    if (
+        shown.get("checkout_id") != checkout["id"]
+        or shown.get("total") != total
+        or shown.get("invocation_id") == getattr(tool_context, "invocation_id", None)
+    ):
+        summary = _shown(_checkout_summary(checkout), checkout["id"], tool_context)
+        return {
+            "error": "The customer has not seen this total yet. Show them the summary with the total "
+            "and wait for them to confirm it in their next message; do not place the order in this reply.",
+            "checkout": summary,
+        }
 
     # Reuse the key only to retry the same checkout after a transport failure.
     pending = tool_context.state.get(PENDING_COMPLETE_KEY) or {}
@@ -298,6 +325,7 @@ def _order_summary(order: dict[str, Any]) -> dict[str, Any]:
         "total": euros(_total(order, "total")),
         "returns_and_refunds": returns,
         "notices": _messages(order),
+        "notes": _notes(order),
     }
 
 

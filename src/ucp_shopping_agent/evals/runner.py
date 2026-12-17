@@ -172,6 +172,7 @@ async def apply_setup(task: Task, clock: Clock) -> dict[str, Any]:
             shipping=task.setup.order.shipping,
             **SETUP_CUSTOMER,
         )
+        ctx.invocation_id = "setup-confirmation"  # the customer confirms in a later turn
         placed = await postsale.place_order(summary.get("total", ""), ctx)  # type: ignore[arg-type]
         if "error" in placed:
             raise RuntimeError(f"setup: {placed['error']}")
@@ -248,6 +249,7 @@ async def run_conversation(task: Task, agent: Agent, limiter: RateLimiter | None
                     record.model_calls += 1
                     record.input_tokens += usage.prompt_token_count or 0
                     record.output_tokens += (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0)
+                event_text = ""
                 for part in (event.content.parts if event.content else None) or []:
                     if part.function_call:
                         call = ToolCall(name=part.function_call.name or "", args=dict(part.function_call.args or {}))
@@ -261,7 +263,8 @@ async def run_conversation(task: Task, agent: Agent, limiter: RateLimiter | None
                         if target is not None:
                             target.response = part.function_response.response
                     elif part.text and not part.thought and event.author == agent.name:
-                        texts.append(part.text.strip())
+                        event_text += part.text
+                texts.append(event_text.strip())
             record.agent = "\n".join(t for t in texts if t)
             record.latency_s = round(time.perf_counter() - started, 2)
             record.throttle_s = round((limiter.waited_s if limiter else 0.0) - waited_before, 2)

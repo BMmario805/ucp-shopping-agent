@@ -119,7 +119,7 @@ def create_app(runner: InMemoryRunner | None = None, limits: Limits | None = Non
             async for event in runner.run_async(user_id=session_id, session_id=session_id, new_message=content):
                 if event.author != root_agent.name or not event.content:
                     continue
-                texts += [p.text for p in event.content.parts or [] if p.text and not p.thought]
+                texts.append("".join(p.text for p in event.content.parts or [] if p.text and not p.thought))
         except Exception:
             return JSONResponse(
                 {"session_id": session_id, "error": "El asistente no está disponible ahora mismo. Prueba más tarde."},
