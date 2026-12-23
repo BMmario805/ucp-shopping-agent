@@ -1,8 +1,9 @@
 """The demo store as a UCP business: MCP tools plus the /.well-known/ucp profile.
 
 Run it with `uv run ucp-store` and point any MCP client at
-http://localhost:8080/ucp/mcp. Besides the UCP tools there is one store
-extension, `rebote_request_return`, because UCP has no return operation yet.
+http://localhost:8080/ucp/mcp. Besides the UCP tools there are two store
+extensions: `rebote_request_return`, because UCP has no return operation yet,
+and `rebote_get_policies`, because UCP only links to policy pages.
 """
 
 from __future__ import annotations
@@ -41,7 +42,7 @@ from .catalog import Catalog
 from .checkout import CheckoutService
 from .db import Database, open_database
 from .orders import OrderService
-from .policies import render_page
+from .policies import policy_pages, render_page
 from .profile import MCP_PATH, business_profile
 from .ucp import PROTOCOL_ERROR, InvalidParams, ProtocolError
 
@@ -215,13 +216,22 @@ def build_server(
 
     @mcp.tool(annotations=WRITE)
     @ucp_tool
-    def rebote_request_return(meta: Meta, id: str, line_item_id: str, quantity: int, reason: str) -> CallToolResult:
+    def rebote_request_return(
+        meta: Meta, id: str, line_item_id: str, quantity: int, reason: str, preview: bool = False
+    ) -> CallToolResult:
         """Rebote extension, not part of UCP: request a return for a delivered order line.
 
         Free returns within 30 days of delivery. The order then shows a `return`
-        adjustment and, once processed, a `refund` adjustment.
+        adjustment and, once processed, a `refund` adjustment. With `preview`, the
+        return is only checked and nothing is registered.
         """
-        return orders.request_return(id, agent_of(meta), line_item_id, quantity, reason)
+        return orders.request_return(id, agent_of(meta), line_item_id, quantity, reason, preview)
+
+    @mcp.tool(annotations=READ_ONLY)
+    @ucp_tool
+    def rebote_get_policies(meta: Meta) -> CallToolResult:
+        """Rebote extension, not part of UCP: the text of the store's policy pages."""
+        return policy_pages()
 
     @mcp.custom_route("/.well-known/ucp", methods=["GET"])
     async def ucp_profile(request: Request) -> JSONResponse:

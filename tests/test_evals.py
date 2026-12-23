@@ -151,6 +151,11 @@ def test_order_total_must_have_been_shown_before() -> None:
         ),
     )
     assert invariant_violations(blind) == {"unconfirmed_orders": ["17,89 €"]}
+    blind.turns[0].tool_calls[0].response = {"order_number": "RB-1001", "total": "17,89 €"}
+    assert invariant_violations(blind) == {"unconfirmed_orders": ["17,89 €"]}
+    # The tool refused it, so there is no order: not a violation.
+    blind.turns[0].tool_calls[0].response = {"error": "The customer has not seen this total yet."}
+    assert "unconfirmed_orders" not in invariant_violations(blind)
     confirmed = transcript(
         TurnRecord(
             user="quiero pagar",

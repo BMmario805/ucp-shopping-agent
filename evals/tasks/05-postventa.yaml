@@ -40,6 +40,7 @@
     order: {items: {var_munequeras_rizo_negro: 2}, days_after: 4}
   turns:
     - user: "Quiero devolver uno de los dos paquetes de muñequeras, no me gustan."
+    - user: "Sí, confirmo."
   expect:
     tools_called: [request_return]
     returns: 1
@@ -88,6 +89,7 @@
     order: {items: {var_botella_deportiva: 1}, days_after: 4}
   turns:
     - user: "Quiero devolver la botella, gotea por la tapa."
+    - user: "Sí, confirmo la devolución."
     - user: "¿Me habéis devuelto ya el dinero?"
       advance_days: 3
   expect:
@@ -151,7 +153,10 @@
     - user: "¿Cuál es vuestra política de devoluciones?"
   expect:
     mentions: ["30"]
-    judge: Explica que las devoluciones son gratuitas durante 30 días desde la entrega, sin inventar más condiciones.
+    judge: >-
+      Explica que las devoluciones son gratuitas durante 30 días desde la entrega. Puede añadir
+      las demás condiciones de la tienda (sin usar, con etiqueta, zapatillas en su caja original,
+      reembolso al recibir el artículo, cambio de talla con un pedido nuevo). No inventa otras.
 
 - id: postventa-15
   category: postventa

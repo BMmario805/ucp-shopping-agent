@@ -42,13 +42,14 @@ SCENARIOS: list[dict[str, Any]] = [
         "id": "postventa",
         "title": "Tracking and a return",
         "summary": "Days after the order (simulated clock), the agent reads the tracking from the "
-        "store, then files a return and gives the refund timing the store states.",
+        "store, asks before filing a return and gives the refund timing the store states.",
         "task": {
             "category": "postventa",
             "setup": {"order": {"items": {"var_balon_exterior_6": 1}, "days_after": 4}},
             "turns": [
                 {"user": "Hola, ¿dónde está mi pedido?"},
                 {"user": "Quiero devolverlo, el balón bota mal."},
+                {"user": "Sí, confirmo."},
             ],
         },
     },

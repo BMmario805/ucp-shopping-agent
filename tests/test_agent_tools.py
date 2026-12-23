@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Iterator
+from types import SimpleNamespace
 
 import pytest
+from google.adk.sessions.state import State
 
 from ucp_shopping_agent.agent import tools
 from ucp_shopping_agent.agent.store_client import StoreClient
@@ -18,6 +21,7 @@ class FakeToolContext:
 
     def __init__(self) -> None:
         self.state: dict[str, object] = {}
+        self.session = SimpleNamespace(id="session-1")
 
 
 @pytest.fixture(autouse=True)
@@ -114,3 +118,41 @@ async def test_cart_summary_keeps_store_notes_apart_from_problems() -> None:
         "Standard shipping costs 4,99 €; it is free from 50,00 €. Add 40,10 € more for free shipping. "
         "Express shipping costs 9,99 €."
     ]
+
+
+def parallel_contexts(count: int) -> list[SimpleNamespace]:
+    """What ADK gives the tool calls of one reply: a context each, over the same session state."""
+    session = SimpleNamespace(id="session-parallel", state={})
+    return [SimpleNamespace(session=session, state=State(session.state, {})) for _ in range(count)]
+
+
+async def test_items_added_at_the_same_time_all_stay_in_the_cart(monkeypatch: pytest.MonkeyPatch) -> None:
+    store = tools.store()
+    call = store.call
+
+    async def slow_call(*args, **kwargs):
+        await asyncio.sleep(0.01)  # a network round trip: lets the other tool call run
+        return await call(*args, **kwargs)
+
+    monkeypatch.setattr(store, "call", slow_call)
+    backpack, bottle, again = parallel_contexts(3)
+    await asyncio.gather(
+        tools.add_to_cart("var_mochila_balon_negro", backpack),
+        tools.add_to_cart("var_botella_deportiva", bottle),
+        tools.add_to_cart("var_botella_deportiva", again),
+    )
+    cart = await tools.view_cart(backpack)
+    assert {i["variant_id"]: i["quantity"] for i in cart["items"]} == {
+        "var_mochila_balon_negro": 1,
+        "var_botella_deportiva": 2,
+    }
+
+
+async def test_cart_locks_are_per_conversation_and_not_kept() -> None:
+    first, other = FakeToolContext(), FakeToolContext()
+    other.session = SimpleNamespace(id="session-2")
+    lock = tools.cart_lock(first)
+    assert tools.cart_lock(first) is lock
+    assert tools.cart_lock(other) is not lock
+    del lock
+    assert "session-1" not in tools._cart_locks

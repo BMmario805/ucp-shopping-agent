@@ -57,3 +57,13 @@ def test_the_agent_and_the_eval_agent_both_use_the_limits() -> None:
     assert guardrails.enforce_limits in root_agent.before_model_callback
     callbacks = make_agent(RateLimiter(0)).before_model_callback
     assert callbacks[0] is guardrails.enforce_limits
+    assert guardrails.remember_customer_emails in callbacks
+
+
+async def test_only_emails_the_customer_wrote_are_remembered() -> None:
+    state: dict = {}
+    await guardrails.remember_customer_emails(ctx(state, "i1", "Hola, quiero pagar"), None)
+    assert guardrails.CUSTOMER_EMAILS_KEY not in state
+    for text in ("Soy Ana, Ana.Demo@example.com.", "ana.demo@example.com o ana+tienda@correo.example.es, gracias"):
+        await guardrails.remember_customer_emails(ctx(state, "i2", text), None)
+    assert state[guardrails.CUSTOMER_EMAILS_KEY] == ["ana.demo@example.com", "ana+tienda@correo.example.es"]

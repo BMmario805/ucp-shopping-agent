@@ -28,6 +28,7 @@ EXPECTED_TOOLS = {
     "cancel_checkout",
     "get_order",
     "rebote_request_return",
+    "rebote_get_policies",
 }
 
 

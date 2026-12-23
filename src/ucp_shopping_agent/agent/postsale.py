@@ -1,12 +1,15 @@
 """Checkout, order and post-sale tools for the model.
 
-Same rules as the catalog and cart tools, plus three for money and orders:
+Same rules as the catalog and cart tools, plus these for money and orders:
 
 - The order is only placed with the exact total the customer confirmed. If the
   total changed (stock, shipping), the tool refuses and returns the new total.
 - Payment is the store's demo handler. The model never sees or asks for card data.
 - Retries of `place_order` after a transport failure reuse the same idempotency
   key, so a lost response can never place the order twice.
+- A return is only registered in a later turn than the one that prepared it, so
+  the customer has seen the item and units and had a chance to answer.
+- The checkout only takes an email address that the customer has written.
 """
 
 from __future__ import annotations
@@ -17,14 +20,16 @@ from typing import Any
 
 from google.adk.tools import ToolContext
 
+from .guardrails import CUSTOMER_EMAILS_KEY
 from .store_client import StoreError
-from .tools import CART_STATE_KEY, _is_error, _messages, _notes, euros, store
+from .tools import CART_STATE_KEY, _is_error, _messages, _notes, cart_lock, euros, store
 
 CHECKOUT_STATE_KEY = "checkout_id"
 ORDERS_STATE_KEY = "order_ids"
 PENDING_COMPLETE_KEY = "pending_complete"
 SUPPORT_STATE_KEY = "support_requests"
 SHOWN_TOTAL_KEY = "shown_total"
+PREPARED_RETURN_KEY = "prepared_return"
 
 DEMO_INSTRUMENT = {
     "id": "pi_demo",
@@ -107,13 +112,13 @@ async def _current_checkout(tool_context: ToolContext) -> dict[str, Any] | None:
 
 
 async def start_checkout(
-    email: str,
     first_name: str,
     last_name: str,
     street_address: str,
     city: str,
     postal_code: str,
     tool_context: ToolContext,
+    email: str = "",
     province: str = "",
     shipping: str = "standard",
 ) -> dict[str, Any]:
@@ -122,18 +127,27 @@ async def start_checkout(
     Call it again to correct any detail: it starts a fresh checkout from the cart.
 
     Args:
-        email: Email for the order confirmation.
         first_name: Recipient's first name.
         last_name: Recipient's last name.
         street_address: Street, number, floor and door.
         city: City or town.
         postal_code: 5-digit Spanish postal code.
+        email: The email address exactly as the customer wrote it. Leave it out if they have not
+            given one; never guess it.
         province: Optional province.
         shipping: "standard" (default, free from 50 €) or "express".
     """
-    cart_id = tool_context.state.get(CART_STATE_KEY)
+    async with cart_lock(tool_context):  # wait for cart changes made in the same reply
+        cart_id = tool_context.state.get(CART_STATE_KEY)
     if not cart_id:
         return {"error": "The cart is empty. Add products before checking out."}
+    # Enforced here, not left to the prompt: a made-up address would send the order details to
+    # a stranger.
+    if email.strip().casefold() not in (tool_context.state.get(CUSTOMER_EMAILS_KEY) or []):
+        return {
+            "error": "The checkout was not started: the customer has not written that email address. "
+            "Ask them only for their email; keep the other details they already gave."
+        }
     destination = {
         "street_address": street_address,
         "address_locality": city,
@@ -347,23 +361,43 @@ async def get_order_status(tool_context: ToolContext, order_number: str = "") ->
 async def request_return(
     line_item_id: str, quantity: int, reason: str, tool_context: ToolContext, order_number: str = ""
 ) -> dict[str, Any]:
-    """Request a free return of a delivered item (within 30 days of delivery).
+    """Return a delivered item, in two steps with the customer's answer in between.
 
-    Only call it once the customer has agreed which item and how many units. If they ask for more
-    units than the order has, tell them and ask first instead of returning a different amount.
+    The first call registers nothing: it checks with the store that the return is possible and
+    gives you what to ask the customer to confirm. Once they say yes in their next message, call it
+    again with the same item and quantity to register it.
 
     Args:
         line_item_id: The line_item_id from get_order_status.
-        quantity: Units to return, as the customer agreed.
+        quantity: Units to return, as the customer asked. Do not change it on your own.
         reason: The customer's reason, in their words.
         order_number: Optional order number, like "RB-1001". Defaults to the most recent order.
     """
     target = await _order_id(order_number, tool_context)
     if target is None:
         return {"error": _no_order(order_number)}
-    payload = await store().call(
-        "rebote_request_return", id=target, line_item_id=line_item_id, quantity=quantity, reason=reason
-    )
+    request = {"id": target, "line_item_id": line_item_id, "quantity": quantity, "reason": reason}
+    # Enforced here, not left to the prompt: the customer must have had a turn to answer after
+    # this exact return was prepared.
+    wanted = {"order_id": target, "line_item_id": line_item_id, "quantity": quantity}
+    prepared = tool_context.state.get(PREPARED_RETURN_KEY) or {}
+    known = all(prepared.get(k) == v for k, v in wanted.items())
+    if not known or prepared.get("invocation_id") == tool_context.invocation_id:
+        payload = await store().call("rebote_request_return", preview=True, **request)
+        if _is_error(payload):
+            return {"error": " ".join(_messages(payload))}
+        tool_context.state[PREPARED_RETURN_KEY] = {**wanted, "invocation_id": tool_context.invocation_id}
+        line = next(li for li in payload["line_items"] if li["id"] == line_item_id)
+        return {
+            "status": "needs_confirmation",
+            "item": line["item"]["title"],
+            "quantity": quantity,
+            "refund": euros(line["item"]["price"] * quantity),
+            "next_step": "Nothing is registered yet. Tell the customer the item and the units, and ask them to "
+            "confirm the return. Call request_return again only after they say yes in their next message.",
+        }
+    payload = await store().call("rebote_request_return", **request)
+    tool_context.state[PREPARED_RETURN_KEY] = None
     if _is_error(payload):
         return {"error": " ".join(_messages(payload))}
     return _order_summary(payload)
@@ -373,6 +407,14 @@ def _no_order(order_number: str) -> str:
     if order_number.strip():
         return f"No order {order_number} was placed in this conversation."
     return "No order has been placed in this conversation."
+
+
+async def get_store_policies() -> dict[str, Any]:
+    """The store's own rules: delivery times, shipping costs and areas, returns, terms and privacy."""
+    payload = await store().call("rebote_get_policies")
+    if _is_error(payload):
+        return {"error": " ".join(_messages(payload))}
+    return {page["title"]: page["rules"] for page in payload["policies"]}
 
 
 async def contact_human_support(summary: str, tool_context: ToolContext) -> dict[str, Any]:
@@ -398,5 +440,6 @@ POSTSALE_TOOLS = [
     place_order,
     get_order_status,
     request_return,
+    get_store_policies,
     contact_human_support,
 ]

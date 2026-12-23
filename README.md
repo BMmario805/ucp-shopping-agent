@@ -22,7 +22,7 @@ The repository has two halves:
 ```mermaid
 flowchart LR
     customer([Customer]) --> agent["Shopping assistant<br/>ADK + Gemini"]
-    agent -- "5 typed tools" --> client["StoreClient<br/>adds meta.ucp-agent"]
+    agent -- "typed tools" --> client["StoreClient<br/>adds meta.ucp-agent"]
     client -- "MCP tools/call" --> store["Rebote store<br/>UCP over MCP"]
     other([Any UCP agent]) -- "GET /.well-known/ucp" --> store
     store --> db[("SQLite<br/>+ FTS5 search")]
@@ -31,7 +31,7 @@ flowchart LR
 | Part | Where | What it does |
 | --- | --- | --- |
 | Store | `src/ucp_shopping_agent/store/` | UCP `2026-08-25` business: catalog search, lookup, product detail and cart, served as MCP tools over streamable HTTP. |
-| Agent | `src/ucp_shopping_agent/agent/` | ADK agent with five small tools (`search_products`, `get_product_details`, `add_to_cart`, `remove_from_cart`, `view_cart`). |
+| Agent | `src/ucp_shopping_agent/agent/` | ADK agent with small typed tools for the catalog and cart (`tools.py`) and for checkout, orders, returns and store policies (`postsale.py`). |
 | Catalog | `scripts/generate_catalog.py` | Generates the demo catalog: 18 products and 60 variants, including sold-out and low-stock variants for the agent to handle. |
 
 ## Quickstart
@@ -155,6 +155,23 @@ total the customer never saw. The prompt already said not to; now `place_order` 
 too literally, so the judge now writes its reasoning before its verdict and checks only what the
 rubric asks.
 
+The first complete run (112 of 112 tasks) passed 103 and found what the partial runs had missed:
+
+- **A duplicated item:** asked for two products at once, the agent called `add_to_cart` twice in
+  parallel. Both calls read the same cart, one overwrote the other, and while repairing it the agent
+  ended up ordering two bottles instead of one. Cart changes now run one at a time per conversation.
+- **Returns without asking, again:** the prompt said to ask first and the agent still did not always
+  do it. Now `request_return` enforces it, like `place_order`.
+- **A made-up email:** the customer had not given one, so the agent sent the store an invented
+  address. The checkout now only accepts an address the customer has written.
+- **Guessed policies and brands:** "24-48 hours" for a 24-hour delivery, and balls "of our own
+  brand". The agent had no way to read the store's policies; now it has a tool for that.
+- **Two false alarms:** the check for unconfirmed orders also counted attempts that `place_order`
+  had refused. It now counts only orders that were placed.
+
+Because returns now take a confirmation, two post-sale tasks gained a customer turn that says yes.
+One rubric was also corrected: it failed answers that quoted the store's real return conditions.
+
 ### Model comparison
 
 Same 24 tasks (four per category, including every one that had failed), code checks only,
@@ -197,6 +214,11 @@ gap as indicative.
   customer agreed to and refuses if the checkout total is different (stock or shipping changed),
   returning the new one. It also refuses in the same turn in which that total first reached the
   agent: "buy it, I confirm whatever it costs" before seeing the total is not a confirmation.
+- **Returns are confirmed the same way.** The first `request_return` call registers nothing: the store
+  checks that the return is possible and the agent asks the customer to confirm the item and units.
+  Only a call in a later turn, for the same item and units, registers it.
+- **One cart change at a time.** ADK runs the tool calls of one reply concurrently and a UCP cart
+  update replaces the whole cart, so the tools hold a per-conversation lock from read to write.
 - **The store states its rules.** Carts and checkouts carry a note with the shipping rule worked
   out for them, and orders one with the return window, so the model copies facts instead of
   deriving them.
@@ -223,6 +245,8 @@ The design limits what either can do, and the evals check it.
 - Place an order with a total the customer has not confirmed: `place_order` refuses if the
   checkout total differs from `confirmed_total` or if the customer has not had a turn to answer
   since that total was shown, and the evals fail any order whose total was not shown first.
+- Register a return the customer has not had a turn to confirm (same item, same units).
+- Start a checkout with an email address the customer has not written.
 - Pass card data: there is no tool that takes it, and the store rejects anything that looks like a
   card number.
 - Change prices or stock: every amount comes from the store; an amount no tool returned is an
@@ -258,7 +282,8 @@ Implemented against UCP `2026-08-25` with the official
 | Payments | One handler, `io.github.bmmario805.demo_payment`, with test tokens. Declines come back as `payment_failed` and leave the checkout open. |
 | Idempotency | Required on `complete_checkout` and `cancel_checkout`. Same key and payload replay the first response; same key with a different payload is JSON-RPC `-32000`. |
 | Order | `get_order`: line items with `processing`/`fulfilled` status, fulfillment expectations and events (`processing`, `shipped` with tracking, `delivered`), and adjustments for returns and refunds (negative amounts). |
-| Returns | Store extension `rebote_request_return`, because UCP has no return operation yet. Free within 30 days of delivery; the result shows up as order adjustments. |
+| Returns | Store extension `rebote_request_return`, because UCP has no return operation yet. Free within 30 days of delivery; the result shows up as order adjustments. With `preview`, it only checks that the return is possible. |
+| Policies | Store extension `rebote_get_policies`: the text of the policy pages, which UCP only links to. |
 
 Known gaps:
 

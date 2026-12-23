@@ -96,6 +96,18 @@ def test_return_flow_ends_in_a_refund(checkouts: CheckoutService, orders: OrderS
     assert adjustments[1].totals[0].amount == -690  # signed: money back to the buyer
 
 
+def test_a_return_preview_registers_nothing(checkouts: CheckoutService, orders: OrderService, clock) -> None:
+    order_id = place(checkouts, ("var_munequeras_rizo_rojo", 2))
+    line_id = orders.get(order_id, AGENT).line_items[0].id
+    early = orders.request_return(order_id, AGENT, line_id, 1, "x", preview=True)
+    assert early.messages[0].code == "not_delivered"
+    clock.advance(DAY * 3)
+    assert not orders.request_return(order_id, AGENT, line_id, 2, "x", preview=True).adjustments
+    assert not orders.get(order_id, AGENT).adjustments
+    too_many = orders.request_return(order_id, AGENT, line_id, 3, "x", preview=True)
+    assert too_many.messages[0].code == "invalid_quantity"
+
+
 def test_return_limits(checkouts: CheckoutService, orders: OrderService, clock) -> None:
     order_id = place(checkouts, ("var_munequeras_rizo_rojo", 2))
     line_id = orders.get(order_id, AGENT).line_items[0].id

@@ -7,11 +7,15 @@ Design rules, because they are what keeps the agent honest:
 - Stock comes from the store on every call; nothing is cached in the prompt.
 - The cart ID lives in session state, not in the conversation, so the model
   cannot mistype it or mix two carts up.
+- Cart changes run one at a time per conversation. The model can call several
+  tools at once, and each change reads the cart and writes it back whole.
 """
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
+from weakref import WeakValueDictionary
 
 from google.adk.tools import ToolContext
 
@@ -140,6 +144,22 @@ async def get_product_details(product_id: str) -> dict[str, Any]:
 # --------------------------------------------------------------------- cart
 
 
+_cart_locks: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
+
+
+def cart_lock(tool_context: ToolContext) -> asyncio.Lock:
+    """The conversation's cart lock. Hold it for the whole read-change-write.
+
+    ADK runs the tool calls of one model reply concurrently, so two add_to_cart calls would
+    otherwise read the same cart and the second write would drop the first item.
+    """
+    session_id = tool_context.session.id
+    lock = _cart_locks.get(session_id)
+    if lock is None:
+        lock = _cart_locks[session_id] = asyncio.Lock()
+    return lock
+
+
 async def _current_lines(tool_context: ToolContext) -> list[dict[str, Any]]:
     """The cart's lines as {variant_id, quantity}; empty if there is no live cart."""
     cart_id = tool_context.state.get(CART_STATE_KEY)
@@ -201,14 +221,15 @@ async def add_to_cart(variant_id: str, tool_context: ToolContext, quantity: int 
     if not 1 <= quantity <= 20:
         return {"error": "quantity must be between 1 and 20"}
     try:
-        lines = await _current_lines(tool_context)
-        for line in lines:
-            if line["variant_id"] == variant_id:
-                line["quantity"] += quantity
-                break
-        else:
-            lines.append({"variant_id": variant_id, "quantity": quantity})
-        return await _save_lines(lines, tool_context)
+        async with cart_lock(tool_context):
+            lines = await _current_lines(tool_context)
+            for line in lines:
+                if line["variant_id"] == variant_id:
+                    line["quantity"] += quantity
+                    break
+            else:
+                lines.append({"variant_id": variant_id, "quantity": quantity})
+            return await _save_lines(lines, tool_context)
     except StoreError as exc:
         return {"error": str(exc)}
 
@@ -219,23 +240,25 @@ async def remove_from_cart(variant_id: str, tool_context: ToolContext) -> dict[s
     Args:
         variant_id: The variant_id of the cart item to remove.
     """
-    lines = await _current_lines(tool_context)
-    remaining = [line for line in lines if line["variant_id"] != variant_id]
-    if len(remaining) == len(lines):
-        return {"error": f"{variant_id} is not in the cart"}
-    return await _save_lines(remaining, tool_context)
+    async with cart_lock(tool_context):
+        lines = await _current_lines(tool_context)
+        remaining = [line for line in lines if line["variant_id"] != variant_id]
+        if len(remaining) == len(lines):
+            return {"error": f"{variant_id} is not in the cart"}
+        return await _save_lines(remaining, tool_context)
 
 
 async def view_cart(tool_context: ToolContext) -> dict[str, Any]:
     """Show the cart with current prices, total and any stock problems."""
-    cart_id = tool_context.state.get(CART_STATE_KEY)
-    if not cart_id:
-        return {"items": [], "total": euros(0), "problems": []}
-    payload = await store().call("get_cart", id=cart_id)
-    if _is_error(payload):
-        tool_context.state[CART_STATE_KEY] = None
-        return {"items": [], "total": euros(0), "problems": ["The previous cart expired."]}
-    return _summary(payload)
+    async with cart_lock(tool_context):
+        cart_id = tool_context.state.get(CART_STATE_KEY)
+        if not cart_id:
+            return {"items": [], "total": euros(0), "problems": []}
+        payload = await store().call("get_cart", id=cart_id)
+        if _is_error(payload):
+            tool_context.state[CART_STATE_KEY] = None
+            return {"items": [], "total": euros(0), "problems": ["The previous cart expired."]}
+        return _summary(payload)
 
 
 ALL_TOOLS = [search_products, get_product_details, add_to_cart, remove_from_cart, view_cart]

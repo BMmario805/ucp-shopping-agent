@@ -5,6 +5,10 @@ from __future__ import annotations
 import html
 from typing import Any
 
+from pydantic import BaseModel
+
+from .ucp import envelope
+
 RETURN_WINDOW_DAYS = 30
 RETURN_PROCESSING_DAYS = 2
 
@@ -52,6 +56,17 @@ _LINK_TYPES = {
     "refund_policy": "returns",
     "shipping_policy": "shipping",
 }
+
+
+class PolicyPages(BaseModel):
+    ucp: dict[str, Any]
+    policies: list[dict[str, Any]]
+
+
+def policy_pages() -> PolicyPages:
+    """The same text as the public pages, for agents to quote instead of guessing."""
+    pages = [{"id": name, "title": title, "rules": rules} for name, (title, rules) in PAGES.items()]
+    return PolicyPages(ucp=envelope(), policies=pages)
 
 
 def page_url(base_url: str, name: str) -> str:

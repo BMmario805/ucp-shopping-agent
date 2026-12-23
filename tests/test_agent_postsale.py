@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 
 from ucp_shopping_agent.agent import postsale, tools
+from ucp_shopping_agent.agent.guardrails import CUSTOMER_EMAILS_KEY
 from ucp_shopping_agent.agent.store_client import StoreClient
 from ucp_shopping_agent.store.server import build_server
 
@@ -28,7 +30,8 @@ CUSTOMER = {
 
 class FakeToolContext:
     def __init__(self) -> None:
-        self.state: dict[str, object] = {}
+        self.state: dict[str, object] = {CUSTOMER_EMAILS_KEY: ["demo@example.com"]}
+        self.session = SimpleNamespace(id="session-1")
         self.invocation_id = "turn-1"
 
     def next_turn(self) -> FakeToolContext:
@@ -163,7 +166,9 @@ async def test_status_return_and_refund(clock: Clock) -> None:
     assert too_early == {"error": "Returns open once the order is delivered."}
 
     clock.advance(DAY * 2)
-    returned = await postsale.request_return(line_id, 1, "No me quedan bien", ctx)
+    prepared = await postsale.request_return(line_id, 1, "No me quedan bien", ctx)
+    assert (prepared["status"], prepared["refund"]) == ("needs_confirmation", "6,90 €")
+    returned = await postsale.request_return(line_id, 1, "No me quedan bien", ctx.next_turn())
     assert returned["returns_and_refunds"] == [
         {"item": "Muñequeras de rizo (2 unidades) (Negro)", "quantity": 1, "status": "pending"}
     ]
@@ -181,3 +186,67 @@ async def test_human_support_is_recorded() -> None:
     result = await postsale.contact_human_support("Balón pinchado al llegar", ctx)
     assert result["reference"].startswith("SUP-")
     assert ctx.state["support_requests"][0]["summary"] == "Balón pinchado al llegar"
+
+
+async def delivered_order(ctx: FakeToolContext, clock: Clock, variant_id: str, quantity: int, total: str) -> str:
+    await cart_with(ctx, variant_id, quantity)
+    await postsale.start_checkout(tool_context=ctx, **CUSTOMER)
+    assert "order_number" in await postsale.place_order(total, ctx.next_turn())
+    clock.advance(DAY * 4)
+    return (await postsale.get_order_status(ctx.next_turn()))["items"][0]["line_item_id"]
+
+
+async def returns_of(ctx: FakeToolContext) -> list[dict]:
+    return (await postsale.get_order_status(ctx))["returns_and_refunds"]
+
+
+async def test_a_return_needs_the_customer_to_answer_first(clock: Clock) -> None:
+    ctx = FakeToolContext()
+    line_id = await delivered_order(ctx, clock, "var_munequeras_rizo_negro", 2, "18,79 €")
+    # Calling it twice in the same reply does not get around the confirmation.
+    for _ in range(2):
+        prepared = await postsale.request_return(line_id, 1, "No me gustan", ctx)
+        assert prepared["status"] == "needs_confirmation"
+    assert await returns_of(ctx) == []
+
+    # Another quantity is another return: the customer has to confirm that one.
+    changed = await postsale.request_return(line_id, 2, "No me gustan", ctx.next_turn())
+    assert (changed["status"], changed["refund"]) == ("needs_confirmation", "13,80 €")
+    assert await returns_of(ctx) == []
+
+    registered = await postsale.request_return(line_id, 2, "No me gustan", ctx.next_turn())
+    assert [r["quantity"] for r in registered["returns_and_refunds"]] == [2]
+
+
+async def test_a_confirmed_return_is_not_registered_twice(clock: Clock) -> None:
+    ctx = FakeToolContext()
+    line_id = await delivered_order(ctx, clock, "var_munequeras_rizo_negro", 2, "18,79 €")
+    await postsale.request_return(line_id, 1, "No me gustan", ctx)
+    await postsale.request_return(line_id, 1, "No me gustan", ctx.next_turn())
+    repeated = await postsale.request_return(line_id, 1, "No me gustan", ctx)
+    assert repeated["status"] == "needs_confirmation"
+    assert len(await returns_of(ctx)) == 1
+
+
+async def test_impossible_returns_are_refused_before_asking(clock: Clock) -> None:
+    ctx = FakeToolContext()
+    line_id = await delivered_order(ctx, clock, "var_munequeras_rizo_rojo", 1, "11,89 €")
+    refused = await postsale.request_return(line_id, 2, "No me gustan", ctx)
+    assert refused == {"error": "You can return between 1 and 1 units of this item."}
+
+
+@pytest.mark.parametrize("email", ["", "inventado@example.com"])
+async def test_checkout_refuses_an_email_the_customer_did_not_write(email: str) -> None:
+    ctx = FakeToolContext()
+    await cart_with(ctx, "var_balon_mini")
+    refused = await postsale.start_checkout(tool_context=ctx, **(CUSTOMER | {"email": email}))
+    assert "has not written that email" in refused["error"]
+    assert "checkout_id" not in ctx.state
+    accepted = await postsale.start_checkout(tool_context=ctx, **(CUSTOMER | {"email": "Demo@Example.com"}))
+    assert accepted["ready_to_place_order"] is True
+
+
+async def test_policies_are_the_text_of_the_public_pages() -> None:
+    policies = await postsale.get_store_policies()
+    assert "Envío exprés: 9,99 €. Llega en 24 horas." in policies["Envíos"]
+    assert any("sin usar" in rule for rule in policies["Política de devoluciones"])

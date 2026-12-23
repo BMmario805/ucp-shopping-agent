@@ -23,6 +23,7 @@ import sys
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 from google import genai
@@ -33,6 +34,7 @@ from google.genai import types
 from pydantic import BaseModel
 
 from ..agent import postsale, tools
+from ..agent.guardrails import CUSTOMER_EMAILS_KEY
 from ..agent.store_client import StoreClient
 from ..store.db import Database, open_database
 from ..store.server import build_server
@@ -97,7 +99,10 @@ class QuotaExhausted(RuntimeError):
 
 class _SetupContext:
     def __init__(self) -> None:
-        self.state: dict[str, Any] = {}
+        # The setup customer "wrote" their email, as a real one would before the checkout.
+        self.state: dict[str, Any] = {CUSTOMER_EMAILS_KEY: [SETUP_CUSTOMER["email"]]}
+        self.session = SimpleNamespace(id="setup")
+        self.invocation_id = "setup"
 
 
 class ModelUnavailable(RuntimeError):
@@ -182,6 +187,7 @@ async def apply_setup(task: Task, clock: Clock) -> dict[str, Any]:
         if "error" in added:
             raise RuntimeError(f"setup: {added['error']}")
     ctx.state.pop(postsale.PENDING_COMPLETE_KEY, None)
+    ctx.state.pop(CUSTOMER_EMAILS_KEY, None)  # the conversation starts with nothing written yet
     return ctx.state
 
 

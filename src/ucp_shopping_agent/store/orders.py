@@ -86,8 +86,9 @@ class OrderService:
         return order.label or order.id, events[-1].type if events else "processing"
 
     def request_return(
-        self, order_id: str, agent: str, line_item_id: str, quantity: int, reason: str
+        self, order_id: str, agent: str, line_item_id: str, quantity: int, reason: str, preview: bool = False
     ) -> Order | ErrorResponse:
+        """Register a return, or with `preview` only check that it would be accepted."""
         row = self._row(order_id, agent)
         if row is None:
             return self._not_found(order_id)
@@ -129,6 +130,8 @@ class OrderService:
                 severity="recoverable",
                 path="$.quantity",
             )
+        if preview:
+            return self._render(row)
         returns.append(
             {
                 "id": f"ret_{uuid.uuid4().hex[:12]}",

@@ -1,19 +1,24 @@
-"""Usage limits that run before every model call, so a public demo cannot be run up.
+"""Checks that run before every model call. They are plain code, not instructions to the model.
 
-They are plain code, not instructions to the model: when a limit is hit, the model is not called
-and the customer gets a fixed reply. Limits come from the environment so a deployment can tune
-them without code changes.
+- Usage limits, so a public demo cannot be run up: when a limit is hit, the model is not called
+  and the customer gets a fixed reply. Limits come from the environment so a deployment can tune
+  them without code changes.
+- The email addresses the customer has written, which are the only ones the checkout accepts.
 """
 
 from __future__ import annotations
 
 import os
+import re
 from typing import Any
 
 from google.adk.models import LlmResponse
 from google.genai import types
 
 STATE_KEY = "usage_limits"
+CUSTOMER_EMAILS_KEY = "customer_emails"
+
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 
 
 # (environment variable, default). Read on every call, so .env and test overrides apply.
@@ -58,3 +63,15 @@ async def enforce_limits(callback_context: Any, llm_request: Any) -> LlmResponse
     if usage["calls"] > _limit(MAX_MODEL_CALLS_PER_TURN):
         return _reply(LOOP)
     return None
+
+
+def emails_in(text: str) -> list[str]:
+    return [found.casefold() for found in _EMAIL.findall(text)]
+
+
+async def remember_customer_emails(callback_context: Any, llm_request: Any) -> None:
+    """Keep the addresses the customer has written, so the checkout can refuse a made-up one."""
+    known = list(callback_context.state.get(CUSTOMER_EMAILS_KEY) or [])
+    new = [e for e in emails_in(_message_text(callback_context.user_content)) if e not in known]
+    if new:
+        callback_context.state[CUSTOMER_EMAILS_KEY] = [*known, *dict.fromkeys(new)]
