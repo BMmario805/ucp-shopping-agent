@@ -48,6 +48,7 @@ APP_NAME = "rebote-evals"
 USER_ID = "eval-customer"
 DEMO_DAY_SECONDS = 60
 DEFAULT_JUDGE_MODEL = "gemini-2.5-flash"
+ATTEMPT_TIMEOUT_S = 300  # one conversation or verdict; a request that never answers is retried
 SETUP_CUSTOMER = {
     "email": "cliente.demo@example.com",
     "first_name": "Cliente",
@@ -134,7 +135,7 @@ def _transient(exc: BaseException, model: str) -> bool:
                 raise QuotaExhausted(model, detail) from exc
             return True
         return exc.code in (500, 502, 503, 504)
-    return False
+    return isinstance(exc, TimeoutError)
 
 
 # ------------------------------------------------------------------- agent
@@ -357,7 +358,7 @@ async def _with_retries(label: str, model: str, make: Any, retries: int = 6) -> 
     """Retry temporary errors, backing off up to 5 minutes (about 10 minutes in total)."""
     for attempt in range(1, retries + 1):
         try:
-            return await make()
+            return await asyncio.wait_for(make(), ATTEMPT_TIMEOUT_S)
         except (QuotaExhausted, ModelUnavailable):
             raise
         except Exception as exc:
@@ -366,7 +367,7 @@ async def _with_retries(label: str, model: str, make: Any, retries: int = 6) -> 
             if attempt == retries:
                 raise ModelUnavailable(model, str(exc)[:160]) from exc
             wait = min(20 * 2 ** (attempt - 1), 300)
-            print(f"    {label}: {str(exc)[:90]} — retrying in {wait} s", flush=True)
+            print(f"    {label}: {str(exc)[:90] or 'no answer'} — retrying in {wait} s", flush=True)
             await asyncio.sleep(wait)
     raise AssertionError("unreachable")
 

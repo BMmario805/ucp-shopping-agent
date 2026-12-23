@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import Iterator
 from pathlib import Path
@@ -324,8 +325,6 @@ def test_report_counts_tasks_waiting_for_the_judge() -> None:
 
 
 def test_overload_that_never_clears_stops_cleanly(monkeypatch: pytest.MonkeyPatch) -> None:
-    import asyncio
-
     from google.genai import errors
 
     from ucp_shopping_agent.evals import runner
@@ -344,6 +343,24 @@ def test_overload_that_never_clears_stops_cleanly(monkeypatch: pytest.MonkeyPatc
     with pytest.raises(runner.ModelUnavailable):
         asyncio.run(runner._with_retries("t", "gemini-x", overloaded))
     assert calls == 6
+
+
+def test_a_request_that_never_answers_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    from ucp_shopping_agent.evals import runner
+
+    real_sleep = asyncio.sleep
+    monkeypatch.setattr(runner, "ATTEMPT_TIMEOUT_S", 0.01)
+    monkeypatch.setattr(runner.asyncio, "sleep", lambda _: real_sleep(0))
+    attempts = []
+
+    async def hangs_once() -> str:
+        attempts.append(1)
+        if len(attempts) == 1:
+            await asyncio.Event().wait()
+        return "done"
+
+    assert asyncio.run(runner._with_retries("t", "m", hangs_once)) == "done"
+    assert len(attempts) == 2
 
 
 def test_cost_uses_the_list_price_and_unknown_models_have_none() -> None:
