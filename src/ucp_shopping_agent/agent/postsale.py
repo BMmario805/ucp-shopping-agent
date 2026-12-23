@@ -346,6 +346,8 @@ def _order_summary(order: dict[str, Any]) -> dict[str, Any]:
 async def get_order_status(tool_context: ToolContext, order_number: str = "") -> dict[str, Any]:
     """Status of an order placed in this conversation: shipping, tracking, returns and refunds.
 
+    It changes over time: call it again on every question about it, even if you already have a result.
+
     Args:
         order_number: Optional order number, like "RB-1001". Defaults to the most recent order.
     """
