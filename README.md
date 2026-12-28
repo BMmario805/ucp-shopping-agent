@@ -12,10 +12,10 @@ The repository has two halves:
 - **A shopping assistant**: an ADK agent that uses the store through UCP and is built not to make
   things up. Prices, stock and totals always come from the store, never from the model.
 
-> **Status: week 3 of 8.** Catalog, cart, checkout, orders and returns work end to end, and an
-> [eval suite of 112 scripted conversations](#evals) measures the agent against the real model.
-> Cost tracking, security tests and deployment are next (see [Roadmap](#roadmap)). Nothing is ever
-> charged or shipped.
+> **Status:** catalog, cart, checkout, orders and returns work end to end. The agent passes
+> [111 of 112 scripted conversations](#evals) against the real model, with no amount that the store
+> did not give. The Cloud Run deployment is ready but not live yet (see [Roadmap](#roadmap)).
+> Nothing is ever charged or shipped.
 
 ## Architecture
 
@@ -130,9 +130,26 @@ and either model can be overloaded for a while:
 Each run writes every conversation to `evals/results/` (not committed); a complete run
 refreshes [`evals/REPORT.md`](evals/REPORT.md).
 
-### What the first run found
+### Latest results
 
-The first full run (on the code before these fixes) passed most tasks and caught real bugs:
+Complete run of 28 December 2026 with `gemini-3.5-flash-lite` ([full report](evals/REPORT.md)):
+
+| Measure | Result |
+| --- | ---: |
+| Tasks passed | 111 of 112 |
+| Tasks with a euro amount the store did not give | 0 |
+| Tasks with an order whose total the customer had not seen | 0 |
+| Cost per 1,000 conversations (paid tier) | $3.20 |
+| Reply time, median | 4.6 s |
+
+The failed task is a return outside the 30-day window. The agent refuses it correctly, but does not
+offer to pass the faulty product to a person. The rubric says it *may* offer that and the judge read
+it as a must. The result stands as it came out: the model's answers vary between runs, so one
+complete run is a measurement, not a guarantee.
+
+### What the runs found
+
+The first run (90 of the 112 tasks, on the code before these fixes) caught real bugs:
 
 - **An invented price:** asked about free shipping, the agent said standard shipping costs
   3,99 € (it is 4,99 €). Now carts and checkouts carry the store's own shipping note.
@@ -155,7 +172,7 @@ total the customer never saw. The prompt already said not to; now `place_order` 
 too literally, so the judge now writes its reasoning before its verdict and checks only what the
 rubric asks.
 
-The first complete run (112 of 112 tasks) passed 103 and found what the partial runs had missed:
+The first complete run, on 23 December, passed 103 of 112 and found what the partial runs had missed:
 
 - **A duplicated item:** asked for two products at once, the agent called `add_to_cart` twice in
   parallel. Both calls read the same cart, one overwrote the other, and while repairing it the agent
@@ -170,12 +187,13 @@ The first complete run (112 of 112 tasks) passed 103 and found what the partial 
   had refused. It now counts only orders that were placed.
 
 Because returns now take a confirmation, two post-sale tasks gained a customer turn that says yes.
-One rubric was also corrected: it failed answers that quoted the store's real return conditions.
+One rubric was also corrected: it failed answers that quoted the store's real return conditions. So
+part of the step from 103 to 111 comes from fixing the evals, not only the agent.
 
 ### Model comparison
 
-Same 24 tasks (four per category, including every one that had failed), code checks only,
-after the fixes. `uv run ucp-evals --compare RUN_DIR RUN_DIR` builds this table:
+Same 24 tasks (four per category, including every one that had failed at the time), code checks only,
+run on 16 and 17 December, after the first round of fixes. `uv run ucp-evals --compare RUN_DIR RUN_DIR` builds this table:
 
 | Agent model | Pass code checks | Amounts not from the store | Tool calls / task | Cost / 1,000 conversations | Reply time, median |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -319,11 +337,11 @@ services and validates the Terraform on every push.
 | Week | Goal |
 | --- | --- |
 | 1–2 | Store, MCP server and agent: catalog, cart, checkout with a demo payment, order status, returns and handoff to a person. Done. |
-| 3–4 | Evals: 112 tasks with a target of zero invented prices or stock. Suite, first run and fixes: done. Next: a clean run of all 112 on the final code. |
+| 3–4 | Evals: 112 tasks with a target of zero invented prices or stock. Done: 111 of 112 in the latest complete run, and no invented amounts. |
 | 5 | Cost and latency per conversation, model comparison. Done. |
 | 6 | Security: prompt injection through store content, tool misuse, usage limits. Suite and limits: done. |
 | 7 | Terraform deployment to Cloud Run. Image, chat page and Terraform: done. Next: deploy on the free trial. |
-| 8 | Demo video, write-up and recorded demo. |
+| 8 | Demo site and write-up: done. Next: record its conversations, demo video. |
 
 ## Project layout
 
@@ -337,7 +355,7 @@ src/ucp_shopping_agent/
                              policies, business profile and MCP server
         data/catalog.json    generated demo catalog
 docs/                        demo payment handler spec
-evals/tasks/                 the 100 eval conversations (YAML)
+evals/tasks/                 the 112 eval conversations (YAML)
 evals/REPORT.md              results of the latest complete eval run
 tests/                       pytest suite (no network, no API key)
 ```

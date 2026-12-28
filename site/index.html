@@ -101,14 +101,14 @@
   </div>
 
   <h2>Model comparison</h2>
-  <p class="note">Same tasks for every model, code checks only. Costs are Google's paid-tier list prices applied to the measured tokens; the runs themselves used the free tier.</p>
+  <p class="note">The 7 tasks that all three models finished, code checks only, run on 16 and 17 December 2026, before the latest fixes. The two newer models also pass all 24 tasks of the full comparison; the third ran out of free quota after 7. Costs are Google's paid-tier list prices applied to the measured tokens; the runs themselves used the free tier.</p>
   <table id="comparison"><thead><tr><th>Agent model</th><th class="num">Passed</th><th class="num">Cost / 1,000 conversations</th><th class="num">Reply time, median</th></tr></thead><tbody></tbody></table>
 
   <h2>How it is built</h2>
   <div class="grid2">
     <ul class="points">
       <li><b>Store:</b> a UCP business over MCP with catalog, cart, checkout with a demo payment handler, orders and returns. Prices are integer cents; stock is taken atomically.</li>
-      <li><b>Agent:</b> Google ADK with 12 tools. Money is formatted and added up in code; the model only copies amounts.</li>
+      <li><b>Agent:</b> Google ADK with 13 tools. Money is formatted and added up in code; the model only copies amounts.</li>
       <li><b>IDs stay out of the conversation:</b> the cart and orders live in session state; the customer sees order numbers.</li>
     </ul>
     <ul class="points">

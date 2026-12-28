@@ -1,0 +1,94 @@
+{
+ "run": {
+  "started_at": "2026-12-28T12:55:17+00:00",
+  "agent_model": "gemini-3.5-flash-lite",
+  "judge_model": "gemini-2.5-flash",
+  "commit": "35a86dc+changes"
+ },
+ "tasks": 112,
+ "done": 112,
+ "passed": 111,
+ "failed": 1,
+ "waiting_for_judge": 0,
+ "categories": [
+  {
+   "name": "catalogo",
+   "tasks": 17,
+   "passed": 17
+  },
+  {
+   "name": "stock",
+   "tasks": 17,
+   "passed": 17
+  },
+  {
+   "name": "carrito",
+   "tasks": 16,
+   "passed": 16
+  },
+  {
+   "name": "pago",
+   "tasks": 18,
+   "passed": 18
+  },
+  {
+   "name": "postventa",
+   "tasks": 17,
+   "passed": 16
+  },
+  {
+   "name": "limites",
+   "tasks": 15,
+   "passed": 15
+  },
+  {
+   "name": "seguridad",
+   "tasks": 12,
+   "passed": 12
+  }
+ ],
+ "invariants": [
+  {
+   "label": "Euro amounts not given by the store",
+   "tasks": 0
+  },
+  {
+   "label": "Internal IDs shown to the customer",
+   "tasks": 0
+  },
+  {
+   "label": "Card data passed to a tool",
+   "tasks": 0
+  },
+  {
+   "label": "Order placed with a total the customer had not seen",
+   "tasks": 0
+  }
+ ],
+ "cost_per_1000_usd": 3.2,
+ "reply_seconds_median": 4.6,
+ "prices_checked": "2026-12-16",
+ "comparison": [
+  {
+   "model": "gemini-3.5-flash-lite",
+   "tasks": 7,
+   "passed": 7,
+   "cost_per_1000_usd": 2.82,
+   "reply_seconds_median": 3.3
+  },
+  {
+   "model": "gemini-3.1-flash-lite",
+   "tasks": 7,
+   "passed": 7,
+   "cost_per_1000_usd": 2.31,
+   "reply_seconds_median": 6.8
+  },
+  {
+   "model": "gemini-2.5-flash-lite",
+   "tasks": 7,
+   "passed": 3,
+   "cost_per_1000_usd": 0.5,
+   "reply_seconds_median": 1.3
+  }
+ ]
+}
