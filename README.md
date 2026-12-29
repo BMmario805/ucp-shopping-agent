@@ -341,7 +341,7 @@ services and validates the Terraform on every push.
 | 5 | Cost and latency per conversation, model comparison. Done. |
 | 6 | Security: prompt injection through store content, tool misuse, usage limits. Suite and limits: done. |
 | 7 | Terraform deployment to Cloud Run. Image, chat page and Terraform: done. Next: deploy on the free trial. |
-| 8 | Demo site and write-up: done. Next: record its conversations, demo video. |
+| 8 | Recorded demo site and write-up: done. Next: demo video. |
 
 ## Project layout
 
