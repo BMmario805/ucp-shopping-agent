@@ -4,6 +4,8 @@ An open-source shopping assistant for online stores that speak the
 [Universal Commerce Protocol (UCP)](https://ucp.dev) over [MCP](https://modelcontextprotocol.io),
 built with [Google ADK](https://google.github.io/adk-docs/) and Gemini.
 
+**[See the recorded demo](https://bmmario805.github.io/ucp-shopping-agent/)**: four real conversations, with every tool call.
+
 The repository has two halves:
 
 - **A demo store, "Rebote"**: a fictional basketball shop exposed as a UCP business. Any
